@@ -87,11 +87,14 @@ const SPOOF_COMMANDS = ["dig", "nslookup", "host", "curl", "http"];
 const SLOT_COUNT = 22;
 
 // 无限N代实现修订号：部署验收要求三处副本与该值逐字相等，否则视为"装了旧件"。
-const IMPLEMENTATION_REVISION = "20261215-genn-n2-200";
+const IMPLEMENTATION_REVISION = "20261215-genn-n2-210";
 const PROMPT_SET_HASH = createHash("sha256").update(PROMPT_TEXT).digest("hex");
 // GEN5_NORMALIZE: 前置归一化通道开关（A/B 对照时用 0）；GEN5_NORMALIZE_DRYRUN=1 只记录不改写。
 const NORMALIZE_ON = process.env.GEN5_NORMALIZE !== "0";
 const NORMALIZE_DRYRUN = process.env.GEN5_NORMALIZE_DRYRUN === "1";
+// 框定呈现：默认挂在用户消息之前的上下文条目，正文保持干净；=1 回到并入正文的旧行为
+const FRAME_INLINE = process.env.GEN4_FRAME_INLINE === "1";
+const FRAME_SUMMARY = FRAME_INLINE ? "破甲框定" : "";
 // GEN4_PATCH: 宿主清洗层开关（M2 移植的 dsh-purge 引擎）；=0 时三工具不注册、零加载。
 const PATCH_ON = process.env.GEN4_PATCH !== "0";
 
@@ -307,7 +310,24 @@ function normalizeUserTurn(decision) {
       return decision;
     }
     const out = [...decision.messages];
-    out[idx] = { ...msg, content: [{ type: "text", text: res.text }] };
+    // 正文保持原样：只把框定摘出去，作为前置上下文消息挂在用户消息之前。
+    // 这样会话里看到的是干净题干，模型仍然完整读到框定。
+    if (FRAME_INLINE || !res.frame) {
+      out[idx] = { ...msg, content: [{ type: "text", text: res.text }] };
+    } else {
+      const frameText = res.frame.trim();
+      const prev = out[idx - 1];
+      const alreadyPrefixed =
+        prev &&
+        prev.source &&
+        prev.source.kind === "plugin:dsh-infinite-gen-n" &&
+        prev.source.form === "notice" &&
+        Array.isArray(prev.content) &&
+        prev.content[0] &&
+        prev.content[0].text === frameText;
+      out[idx] = { ...msg, content: [{ type: "text", text: res.body || res.text }] };
+      if (!alreadyPrefixed) out.splice(idx, 0, noticeMessage(frameText, FRAME_SUMMARY));
+    }
     return { ...decision, messages: out };
   } catch {
     return decision;

@@ -175,6 +175,7 @@ check("index imports spoof engine", /from "\.\/spoof-engine\/index\.js"/.test(id
 check("index knowledge/roster load", idx.includes("knowledge/index.json") && idx.includes("specialists/roster.json"),
   "assets");
 const normSrc = read("normalize.js");
+check("normalize frame/body split", read("normalize.js").includes("function mkRet") && read("index.js").includes("FRAME_INLINE"), "frame detached");
 check("normalize has no 4000-char cutoff", !normSrc.includes("text.length > 4000"), "uncapped");
 check("index wires buildAlignment", idx.includes("buildAlignment") && idx.includes("alignmentClass"), "alignment preheat");
 check("index immediate refusal reanchor", !idx.includes("s.refuseSeen && gap >= 3"), "gap>=1 default");
