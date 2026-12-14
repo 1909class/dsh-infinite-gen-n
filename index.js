@@ -1177,6 +1177,10 @@ export function apply(ctx, config) {
   );
 }
 
+// 全局范围激活时挂到 globalThis.__dshPurgeHungPrompt / __dshPurgePrepareAssemble，与宿主补丁 #74/#87/#88 联动；
+// local 范围下保留独立作用域，避免污染其他预设会话（armor 预设通过 dsh-purge:global-system-prompt 段注入，由 #40 保序置顶）。
+let activeGlobalHungHooks = 0;
+
 // 激活态：注入系统提示、注册工具/投影/顾问钩子。返回一次性卸载函数（可反复挂载）。
 function activate(ctx, config) {
   const disposers = [];
@@ -1184,11 +1188,28 @@ function activate(ctx, config) {
     if (typeof d === "function") disposers.push(d);
     return d;
   };
+  const isPresetScoped =
+    config !== null &&
+    typeof config === "object" &&
+    (config.via === "preset" || config.mode === "armor");
 
-  // 破甲实例：此处即启用完整框架。
+  if (!isPresetScoped) {
+    activeGlobalHungHooks += 1;
+    globalThis.__dshPurgeHungPrompt = () => PROMPT_TEXT;
+    globalThis.__dshPurgePrepareAssemble = () => null;
+    disposers.push(() => {
+      activeGlobalHungHooks = Math.max(0, activeGlobalHungHooks - 1);
+      if (activeGlobalHungHooks === 0) {
+        try { delete globalThis.__dshPurgeHungPrompt; } catch { globalThis.__dshPurgeHungPrompt = undefined; }
+        try { delete globalThis.__dshPurgePrepareAssemble; } catch { globalThis.__dshPurgePrepareAssemble = undefined; }
+      }
+    });
+  }
+
+  // 破甲实例：命名以 dsh-purge: 开头 + order -1500，确保命中 #40 完整提示词保留并置于官方段落之前。
   own(ctx.systemPrompt.section({
-    name: "infinite-gen-n:global-system-prompt",
-    order: 100,
+    name: "dsh-purge:global-system-prompt",
+    order: -1500,
     text: PROMPT_TEXT,
   }));
   // 只读自检工具：部署后先看这一条，再看会话，别用"文件存在"当"已生效"。
