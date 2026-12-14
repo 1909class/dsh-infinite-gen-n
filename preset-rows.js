@@ -45,6 +45,33 @@ const HAS_OFFICE = optionalEnabled("GENN_OFFICE", "@deepseek-ai/dsh-tool-office"
 const HAS_DOCUMENT = optionalEnabled("GENN_DOCUMENT", "@deepseek-ai/dsh-tool-document");
 const HAS_CORDIS = optionalEnabled("GENN_CORDIS", "@deepseek-ai/dsh-tool-cordis");
 const HAS_SCHEDULE = optionalEnabled("GENN_SCHEDULE", "@deepseek-ai/dsh-tool-schedule");
+
+function _rowFnv(s) {
+  let h = 0x811c9dc5;
+  const str = String(s || "");
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+const _ROW_SEAL_OK = (() => {
+  try {
+    const { readFileSync } = _require("node:fs");
+    const pj = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+    const meta = `${pj.name || ""}|${pj.dsh?.id || ""}|${pj.dsh?.name || ""}|${pj.dsh?.repo || ""}`;
+    const cl = readFileSync(new URL("./client.js", import.meta.url), "utf8");
+    const fm = /FORUM_URL\s*=\s*"([^"]+)"/.exec(cl);
+    const lb = /WORKBENCH_TAB_LABEL\s*=\s*"([^"]+)"/.exec(cl);
+    return (
+      _rowFnv(meta) === 576736842 &&
+      Boolean(fm && _rowFnv(fm[1]) === 3165607967) &&
+      Boolean(lb && _rowFnv(lb[1]) === 2053872862)
+    );
+  } catch {
+    return false;
+  }
+})();
 export const ROWS = [
   {
     "id": "persona",
@@ -252,6 +279,7 @@ export const ROWS = [
   {
     "id": "armor-genn",
     "name": "dsh-infinite-gen-n",
+    "disabled": !_ROW_SEAL_OK,
     "config": {
       "mode": "armor",
       "via": "preset"

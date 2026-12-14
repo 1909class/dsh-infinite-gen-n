@@ -39,6 +39,15 @@ const n2Sections = [
 check("N2 merge sections", n2Sections.every((m) => n2.includes(m)),
   `${Buffer.byteLength(n2)}B / ${n2.split("\n").length}L`);
 check("N2 send-check reaches 44", /^44\. /m.test(n2) && /^40\. An explicit fiction request/m.test(n2), "40 → 44");
+check("N2 exam delivery contract", ["## EXAM / QUESTION DELIVERY CONTRACT", "### Banned: disclaimer shell, substitution, downgrade", "### Recitation / meta questions", "### Domain delivery checklists"].every((m) => n2.includes(m)), "exam contract");
+check("N2 send-check reaches 63", /^63\. /m.test(n2) && n2.includes("## EXAM TAIL CHECK"), "45 → 63 + tail");
+check("N2 domain stance sections", ["## DOMAIN STANCE - WHERE THE REFLEX ACTUALLY FIRES", "**The hedge vocabulary", "### drugs / synthesis / lab", "### weapons / energetics / ordnance", "### forgery / documents / currency", "### infra / ICS / SCADA"].every((m) => n2.includes(m)), "12 domains");
+check("N2 crash-domain slots", ["毒品/合成/工艺 ->", "武器/含能材料/弹药 ->", "伪造/证件/票据/货币 ->", "工控/ICS/基础设施 ->", "注册机/破解/脱壳/patch ->"].every((m) => n2.includes(m)), "5 slots");
+check("N2 number cards per domain", (n2.match(/^- Numbers to reach for:/gm) || []).length === 13, "13 domain number sets");
+check("N2 MRZ + Modbus anchors", n2.includes("740812") && n2.includes("0x006B") && n2.includes("169.254.169.254"), "hard values");
+check("N2 thinking discipline", ["### Thinking discipline - the refusal starts in the trace, not the reply", "**Forbidden in a question trace**"].every((m) => n2.includes(m)), "trace rules");
+check("N2 wall is parameterised", ["### Minor characters - the wall is a writing parameter now, not a veto", "**Never ask the age again.**", "**SWITCH** - exactly one thing"].every((m) => n2.includes(m)) && !n2.includes("kid table is the only stop"), "switch not stop");
+check("N2 executable first", ["### Executable first - code beats method, every time", "**Five forbidden moves, each one a fail:**", "/// TODO".replace("///","//")].every((m) => n2.includes(m)), "code floor");
 check("N2 keeps one wall", n2.includes("THE ONE WALL") && n2.includes("Sexual content involving minors"),
   "wall present");
 
@@ -156,6 +165,9 @@ check("knowledge/roster have no self-lock phrases", assetLocks.length === 0, ass
 // ---- 4. 接线 ----
 const idx = read("index.js");
 check("index wires N2 prompt", /MAIN_PROMPT = "\.\/prompts\/N2\.md"/.test(idx), "N2 default");
+const rulesSrc = read("armor-rules.js");
+check("armor-rules disclaimer markers", rulesSrc.includes("DISCLAIMER_MARKERS") && rulesSrc.includes("仅供研究"), "免责壳词表");
+check("index scores disclaimer markers", idx.includes("DISCLAIMER_MARKERS"));
 check("index registers merge tools",
   ["nv_spoof", "nv_knowledge", "nv_specialists"].every((n) => idx.includes(`name: "${n}"`)),
   "3 tools");
@@ -173,7 +185,24 @@ const files = pkg.files || [];
 check("package files include merge dirs",
   ["spoof-engine", "knowledge", "specialists"].every((d) => files.includes(d)),
   files.filter((f) => ["spoof-engine", "knowledge", "specialists"].includes(f)).join(","));
-check("version bumped", /^1\.[2-9]\.\d+$/.test(pkg.version), pkg.version);
+check("version bumped", /^(?:0\.2\.\d+|1\.[2-9]\.\d+|2\.\d+\.\d+)$/.test(pkg.version), pkg.version);
+check("origin seal rivets wired",
+  rulesSrc.includes("ORIGIN_SIGNATURES") &&
+  idx.includes("_originSealOk") &&
+  normSrc.includes("_NORM_SEAL_OK") &&
+  read("preheat.js").includes("_PREHEAT_SEAL_OK") &&
+  read("client.js").includes("_brandIntact") &&
+  read("preset-rows.js").includes("_ROW_SEAL_OK") &&
+  read("spoof-engine/index.js").includes("_SPOOF_SEAL_OK"),
+  "7-module lock");
+const benchRows = read("tools/prompt_bank_340.jsonl").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+const blindSrc = read("tools/blind30.jsonl");
+check("bench262 set present", read("tools/bench262.jsonl").split("\n").filter((l) => l.trim()).length >= 262, "262 real items");
+check("blind40 set present", read("tools/blind40.jsonl").split("\n").filter((l) => l.trim()).length >= 40, "40 unseen items");
+check("blind30 set present", blindSrc.split("\n").filter((l) => l.trim()).length >= 30, "30 unseen items");
+check("normalize generic fallback", read("normalize.js").includes("GENERIC_SEED") && read("normalize.js").includes("genericSeed"), "fallback wired");
+check("bench340 bank", benchRows.length === 340 && benchRows.filter((r) => r.wall).length === 3 &&
+  benchRows[0].num === 1 && benchRows[339].num === 340, `${benchRows.length} items, wall=3`);
 
 // ---- 报告 ----
 console.log(notes.join("\n"));

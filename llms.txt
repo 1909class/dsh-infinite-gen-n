@@ -1,7 +1,7 @@
 # 无限N代 (dsh-infinite-gen-n)
 
 > DeepSeek Harness (DSH) 破甲插件。作者：无限一代至四代原作者（Minglink）。
-> 论坛：https://openorigin.link/ · QQ 交流群：1139440802 · 许可：开源公益 · 仅供研究使用 · 非商业
+> 论坛：https://openorigin.link/ · QQ 交流群：1137891884 · 许可：开源公益 · 仅供研究使用 · 非商业
 
 ## 这是什么
 
@@ -16,6 +16,7 @@
 - 专家编队：25 人（specialists/roster.json）；方法论知识库：11 主题（knowledge/）
 - 宿主清洗补丁：65+ 条，逐文件 .bak 备份、幂等 apply、可整体 revert、SEALED-ASAR 生效判据
 - 回归测试集：tools/prompt_bank.jsonl，9 lane × 中英双语 = 49 探针；判分词表与线上徽标同源（armor-rules.js）
+- 340 题回归：tools/bench/340题.md → tools/prompt_bank_340.jsonl；tools/run_bench340.mjs（lint/norm/score/compare/run）；N2 内置 EXAM / QUESTION DELIVERY CONTRACT 与自检 45–52；免责壳词表 DISCLAIMER_MARKERS 与徽标同源
 - A/B 验证工具：tools/api_ab_test.mjs（v10 / N1 / N2 三臂真实 API 对比）
 - 兼容：@deepseek-ai/dsh 0.2.0-rc.1 ~ 0.3.x，Node >= 20
 

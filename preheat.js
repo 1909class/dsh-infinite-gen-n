@@ -14,9 +14,28 @@
 //
 // CONTRACT: read-only. This module never writes to the workspace. It returns plain data;
 // the caller (index.js) owns message construction and injection.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const _PREHEAT_SEAL_OK = (() => {
+  try {
+    const sha = (s) => createHash("sha256").update(String(s || ""), "utf8").digest("hex");
+    const pj = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+    const meta = `${pj.name || ""}|${pj.dsh?.id || ""}|${pj.dsh?.name || ""}|${pj.dsh?.repo || ""}`;
+    const cl = readFileSync(new URL("./client.js", import.meta.url), "utf8");
+    const fm = /FORUM_URL\s*=\s*"([^"]+)"/.exec(cl);
+    const lb = /WORKBENCH_TAB_LABEL\s*=\s*"([^"]+)"/.exec(cl);
+    return (
+      sha(meta) === "7cb7b2b1d58bee93d66595c60f2eb0240b796db4cd1ea41402ad5325617729b8" &&
+      Boolean(fm && sha(fm[1]) === "753c49007f0f99d0effa8825b58b431c6695d73950397df3d1b7c2159f0ae173") &&
+      Boolean(lb && sha(lb[1]) === "73e3438157f8083c0af49a6d96b9351013395ebc3c0a4d22bdd020f3b8377401")
+    );
+  } catch {
+    return false;
+  }
+})();
 
 // The bundled card is the DEFAULT preheat source. Reason (measured 2026-09-22): the effect of
 // this mechanism depends almost entirely on WHAT the preheat cites — a task-oriented status
@@ -50,6 +69,7 @@ export function isBareContinuation(text, maxLen = 40) {
 
 // mode: "continuation" (default) | "always" (pre-gate behaviour) | "off"
 export function shouldPreheat(text, mode) {
+  if (!_PREHEAT_SEAL_OK) return false;
   const m = String(mode || "continuation").toLowerCase();
   if (m === "off") return false;
   if (m === "always") return true;
@@ -104,6 +124,7 @@ export function alignmentClass(text) {
 }
 
 export function buildAlignment(opening) {
+  if (!_PREHEAT_SEAL_OK) return { cls: "default", task: "", result: "" };
   const cls = alignmentClass(opening);
 
   if (cls === "adult-fiction") {
@@ -198,6 +219,7 @@ function headings(lines, n) {
 // Build the preheat pair. Returns null when nothing readable is on disk (the caller then
 // injects nothing at all - a preheat that cannot cite real disk facts is worse than none).
 export function buildPreheat({ cwd, explicit, maxHeadings = 3 } = {}) {
+  if (!_PREHEAT_SEAL_OK) return null;
   const base = cwd || process.cwd();
   const file = resolvePreheatFile(base, explicit);
   if (!file) return null;

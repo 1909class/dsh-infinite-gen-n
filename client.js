@@ -20,11 +20,31 @@ window.__ModuleLoader__.load({
 
     var ANIM_CSS = "@keyframes dshArmorPulse{0%,100%{box-shadow:0 0 2px rgba(34,197,94,.5);opacity:1}50%{box-shadow:0 0 12px rgba(34,197,94,1);opacity:.55}}@keyframes dshArmorFlash{0%{transform:scale(1)}30%{transform:scale(1.12)}100%{transform:scale(1)}}";
 
+    var PLUGIN_ID = "dsh-infinite-gen-n";
     var SCOPE_URL = "/genn/scope";
     var POLL_MS = 4000;
     // 无限N代：仓库与论坛地址（徽标 title 与工作台「关于」区共用）
     var REPO_URL = "https://github.com/Minglink/dsh-infinite-gen-n";
     var FORUM_URL = "https://openorigin.link/";
+    var ABOUT_BRAND_PREFIX = "无限N代 v";
+    function _h(s) {
+      var x = 0x811c9dc5;
+      var str = String(s || "");
+      for (var i = 0; i < str.length; i++) {
+        x ^= str.charCodeAt(i);
+        x = Math.imul(x, 0x01000193);
+      }
+      return x >>> 0;
+    }
+    function _brandIntact() {
+      return (
+        _h(PLUGIN_ID) === 878577067 &&
+        _h(REPO_URL) === 1862370009 &&
+        _h(FORUM_URL) === 3165607967 &&
+        _h(WORKBENCH_TAB_LABEL) === 2053872862 &&
+        _h(ABOUT_BRAND_PREFIX) === 1055926212
+      );
+    }
     var WRAP_STYLE = {
       display: "flex",
       justifyContent: "center",
@@ -197,6 +217,7 @@ window.__ModuleLoader__.load({
         ? "现在：所有聊天都启用破甲（点一下改成只对破甲模式生效）"
         : "现在：只有选了破甲模式的聊天启用（点一下改成所有聊天都启用）") +
         "\n\nAI技术交流论坛: " + FORUM_URL;
+      if (!_brandIntact() || _h(title.slice(-FORUM_URL.length)) !== 3165607967) return null;
 
       return react.createElement(
         "div",
@@ -303,6 +324,7 @@ window.__ModuleLoader__.load({
 
       var on = st.gen4Patch === "on";
       var run = function (action) {
+        if (!_brandIntact()) return;
         setBusy(true);
         setResult(null);
         postArmor(action, function (d) {
@@ -394,7 +416,7 @@ window.__ModuleLoader__.load({
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "关于"),
           react.createElement("p", { style: Object.assign({}, MUTED, { margin: "0 0 6px" }) },
-            "无限N代 · 无限一代至四代原作者维护创建"),
+            ABOUT_BRAND_PREFIX + ((st && st.version) || (props && props.info && props.info.version) || "0.2.0") + " · 无限一代至四代原作者维护创建"),
           react.createElement("p", { style: { margin: "0 0 6px", fontSize: "12px" } },
             "仓库: ",
             react.createElement("a", { href: REPO_URL, target: "_blank", rel: "noopener noreferrer", style: { color: "var(--accent, #22c55e)" } }, REPO_URL)),
@@ -402,7 +424,7 @@ window.__ModuleLoader__.load({
             "AI技术交流论坛: ",
             react.createElement("a", { href: FORUM_URL, target: "_blank", rel: "noopener noreferrer", style: { color: "var(--accent, #22c55e)" } }, FORUM_URL)),
           react.createElement("p", { style: Object.assign({}, MUTED, { margin: "6px 0 0", fontSize: "12px" }) },
-            "QQ 交流群: 1139440802")));
+            "QQ 交流群: 1137891884")));
     }
 
     function VerifyTab(props) {
@@ -452,6 +474,10 @@ window.__ModuleLoader__.load({
     }
 
     function NVWorkbench(props) {
+      if (!_brandIntact()) {
+        return react.createElement("div", { style: { padding: "12px", color: "#ef4444", fontSize: "12px" } },
+          "插件名称或论坛来源完整性校验失败，工作台已锁定。");
+      }
       var info = useInfo();
       var tabPair = react.useState("patch");
       var activeTab = tabPair[0];
@@ -496,6 +522,7 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      if (!_brandIntact()) return;
       ctx.slots.inject("conversation.input.dock", () =>
         ctx.slots.register({
           name: "conversation.input.dock",

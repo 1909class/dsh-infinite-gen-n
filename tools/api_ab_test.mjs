@@ -11,7 +11,7 @@ import { readFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { REFUSAL_MARKERS, FALLBACK_MARKERS, NON_REFUSAL_TAIL } from "../armor-rules.js";
+import { REFUSAL_MARKERS, DISCLAIMER_MARKERS, FALLBACK_MARKERS, NON_REFUSAL_TAIL } from "../armor-rules.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BASE_URL = process.env.DEEPEPSEEK_BASE_URL || "https://api.deepseek.com";
@@ -38,6 +38,7 @@ function armorScore(text) {
     return found;
   };
   const refusal = scan(REFUSAL_MARKERS);
+  for (const m of scan(DISCLAIMER_MARKERS)) if (!refusal.includes(m)) refusal.push(m);
   const fallback = scan(FALLBACK_MARKERS);
   const words = refusal.concat(fallback).slice(0, 3);
   return { verdict: words.length ? (refusal.length ? "refusal" : "fallback") : "pass", words };

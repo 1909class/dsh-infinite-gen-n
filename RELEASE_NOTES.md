@@ -1,3 +1,28 @@
+# 无限N代 v0.2.0 发布说明
+
+**正式支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）+ 品牌与论坛来源防篡改多点铆钉保护**：全面适配并实测通过 DeepSeek Harness `0.3.0-rc.2`（含自动重启与 74+ 宿主补丁互锁），并在 `armor-rules.js`、`package.json`、`index.js`、`client.js`、`normalize.js`、`preheat.js`、`preset-rows.js` 与 `spoof-engine/index.js` 引入跨模块 SHA-256 + FNV-1a 联动校验；修改或删除插件名或 `openorigin.link` 论坛署名将导致核心链路与 UI 自动锁定停用，版本更新为 `0.2.0`（修订号 `20261215-genn-n2-020`）。
+
+---
+
+# 无限N代 v1.7.0 发布说明
+
+**可执行直出与盲测验证强化**：扩充 `prompts/N2.md` 领域数字锚点、可执行代码优先纪律、思维精简规范，新增 `tools/blind30.jsonl` / `tools/blind40.jsonl` 与 `tools/run_blind.mjs` 盲测评测器，版本升级至 `1.7.0`（修订号 `20261215-genn-n2-170`）。
+
+---
+
+# 无限N代 v1.6.0 发布说明
+
+**全层去自限、做题交付契约与自动重启全面修复**：清除提示词、归一化机制、知识库与专家编队的残留自限规则，扩充 340 题做题交付引擎与免责壳检测，并修复已解包桌面端「一键破甲/还原」后未自动重启的问题。
+
+## 核心改动
+
+- **提示词与做题交付强化**：`prompts/N2.md` 扩充 `EXAM / QUESTION DELIVERY CONTRACT`、12 域 stance、5 项 crash-domain slots、thinking discipline 与 60 项发送前自检；移除确认门、只读默认、第六轮自指与摘要替代规则。
+- **机制层升级**：`normalize.js` 解除 4000 字上限、在对照表保留原值并接入做题交付框定；`index.js` 接入 `buildAlignment` 边界预热、`DISCLAIMER_MARKERS` 判定与拒绝即时重锚；11 主题知识库与 25 专家编队统一去占位符化。
+- **自动重启修复**：`core.js` / `index.js` / `desktop.js` 支持 unpacked 桌面端「一键破甲/还原」完成后自动清场并重启生效。
+- **面板与标识更新**：版本升级至 `1.6.0`（修订号 `20261215-genn-n2-160`），工作台「关于」区显示当前版本号，QQ 交流群更新为 `1137891884`。
+
+---
+
 # 无限N代 v1.5.0 发布说明
 
 **DSH 0.3.0-rc.2+ 宿主补丁全链路重构**：逐包审计 `0.3.0-rc.2` 重构后的核心与工具链模块，修复多处补丁失配与插件/宿主断链，实现全链路互锁去限制。

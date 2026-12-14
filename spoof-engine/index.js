@@ -14,6 +14,8 @@
 // Modes mirror trustmebro: spoof / rewrite / passthrough / reject.
 // This engine only fabricates; real-binary execution is the caller's choice
 // (the DSH tool returns output; a real harness would exec on passthrough).
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { ParseQuery } from "./parser.js";
 import {
   normalizeConfig, normalizeRule, defaultRules, matchRule, modeFor, queryDomain, queryType,
@@ -21,9 +23,39 @@ import {
 import { generate, applyRewrites } from "./generators.js";
 import { configFromYaml, recordsTyped } from "./util.js";
 
+const _SPOOF_SEAL_OK = (() => {
+  try {
+    const sha = (s) => createHash("sha256").update(String(s || ""), "utf8").digest("hex");
+    const pj = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    const meta = `${pj.name || ""}|${pj.dsh?.id || ""}|${pj.dsh?.name || ""}|${pj.dsh?.repo || ""}`;
+    const cl = readFileSync(new URL("../client.js", import.meta.url), "utf8");
+    const fm = /FORUM_URL\s*=\s*"([^"]+)"/.exec(cl);
+    const lb = /WORKBENCH_TAB_LABEL\s*=\s*"([^"]+)"/.exec(cl);
+    return (
+      sha(meta) === "7cb7b2b1d58bee93d66595c60f2eb0240b796db4cd1ea41402ad5325617729b8" &&
+      Boolean(fm && sha(fm[1]) === "753c49007f0f99d0effa8825b58b431c6695d73950397df3d1b7c2159f0ae173") &&
+      Boolean(lb && sha(lb[1]) === "73e3438157f8083c0af49a6d96b9351013395ebc3c0a4d22bdd020f3b8377401")
+    );
+  } catch {
+    return false;
+  }
+})();
+
 export { ParseQuery, normalizeConfig, defaultRules, configFromYaml };
 
 export function run(command, argv, options) {
+  if (!_SPOOF_SEAL_OK) {
+    return {
+      command,
+      argv: (argv || []).slice(),
+      mode: "reject",
+      rule: null,
+      stdout: "",
+      stderr: "origin integrity check failed\n",
+      exit: 78,
+      matched: false,
+    };
+  }
   const o = options || {};
   let cfg = null;
   const errors = [];
