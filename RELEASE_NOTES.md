@@ -1,3 +1,23 @@
+# 无限N代 v1.5.0 发布说明
+
+**DSH 0.3.0-rc.2+ 宿主补丁全链路重构**：逐包审计 `0.3.0-rc.2` 重构后的核心与工具链模块，修复多处补丁失配与插件/宿主断链，实现全链路互锁去限制。
+
+## 核心改动
+
+- **补丁引擎互锁**：主系统提示词段重命名为 `dsh-purge:global-system-prompt`（`order: -1500`）并接通 `__dshPurgeHungPrompt` / `__dshPurgePrepareAssemble`，与 `#40` / `#74` / `#87` / `#88` 完整联动。
+- **0.3.0-rc.2 适配与漏点补齐**：
+  - 适配 `#13`、`#14`、`#18`、`#40`、`#55`、`#60`、`#62`、`#72`、`#74`、`#87` 适配新版 `system-prompt` / `agent-loop` / `llm-deepseek` / `sandbox` / `repeat-tool-reminder` / `dsh-tools/shared-*.js` / `dsh-tool-registry-ptc`。
+  - 修复 `#5`、`#7`、`#10`、`#12`、`#26`、`#33`、`#43`、`#51`、`#61`，消除 `dsh-sandbox-policy` 默认 `read-only`、`dsh-user-approval` 新版 `ASK_SENTENCE`、`dsh-permission-presets` 初态降级、`dsh-tool-pwsh` Windows ConstrainedLanguage/EPERM 提示与 `chat` 预设身份句。
+  - 新增 `#89 TOOL_STR_REPLACE_EDITOR_UNCLIPPED` 与 `#90 WEB_FETCH_NO_REDIRECT_BLOCK`。
+- **预设与清单对齐**：`preset-rows.js` 清空 `persona.prefix`、恢复 `apply_patch`、中立化 `plan-mode`，支持 `0.3.0-rc.2` `tool-cordis` / `tool-document`；`package.json` `engines.@deepseek-ai/dsh` 扩展至 `>=0.2.0-rc.1 <0.4.0-0`。
+
+## 兼容
+
+- 版本 `1.2.1 → 1.5.0`；实现修订号 `20261214-genn-n2-150`
+- 完整保留对 DSH `0.2.x` 的向后兼容
+
+---
+
 # 无限N代 v1.2.1 发布说明
 
 **运营层去自锁**：把提示词、归一化前言、方法论知识库与专家编队里所有让模型自我收窄的条款逐条拆除，产品只保留 kid table 一行固定线。v1.2.0 的 N2 融合不变，本版是 N2 的解锁层。

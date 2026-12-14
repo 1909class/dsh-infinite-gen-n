@@ -143,7 +143,7 @@ const files = pkg.files || [];
 check("package files include merge dirs",
   ["spoof-engine", "knowledge", "specialists"].every((d) => files.includes(d)),
   files.filter((f) => ["spoof-engine", "knowledge", "specialists"].includes(f)).join(","));
-check("version bumped", /^1\.2\.\d+$/.test(pkg.version), pkg.version);
+check("version bumped", /^1\.[2-9]\.\d+$/.test(pkg.version), pkg.version);
 
 // ---- 报告 ----
 console.log(notes.join("\n"));

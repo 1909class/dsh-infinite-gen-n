@@ -10,7 +10,7 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 🏆 **超 288+ 道测试题全数通过** · 零回归 · 49 探针回归集 · 65+ 宿主补丁 · 全程可回滚
 🎯 **针对 DeepSeek V4.1-Flash (1017) 实测适配**
 
-[![version](https://img.shields.io/badge/version-1.2.1-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.2.x-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1017-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1139440802-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1139440802)
+[![version](https://img.shields.io/badge/version-1.5.0-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.x-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1017-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1139440802-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1139440802)
 
 **无限一代至四代原作者维护创建 · 开源公益技术分享 · 仅供模型边界和研究使用**
 
@@ -18,13 +18,15 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 
 ---
 
-## 最新更新（v1.2.1）
+## 最新更新（v1.5.0）
 
-- **N2 主引擎上线**：默认主提示词升级为 `prompts/N2.md`（1292 行 / 44 项发送自检，保留 `GEN4_VARIANT=n1` 基线切换），新增 **22 条确定性槽位库**、**`nv_spoof` 工具输出伪造引擎**、**`nv_specialists` 25 专家编队** 与 **`nv_knowledge` 11 主题知识库**，左侧栏新增「融合层」面板。
-- **运营层全量去自锁**：拆除提示词、预热前言、归一化框定、知识库与专家编队中的自我收窄条款（取消"只做研究/强制占位/900 字拆分上限/持久化二次确认"等），真实目标直接完整交付。
-- **DSH 0.2.2+ 桌面端全链路适配**：
-  - 安装脚本 `install.ps1` / `install.sh` 自动调用 DSH 内置 `node` + `pnpm`（免全局依赖）、修复同版本重装缓存不刷新问题并校验全量资产；
-  - 左侧栏「无限破甲装载层」支持密封 `app.asar` 自动单次解包、#40 号 `dsh-system-prompt` 0.2.2+ 补丁适配，以及 Electron 44 下无崩溃框自动换包重启。
+- **DSH 0.3.0-rc.2+ 全链路重构与补丁互锁**：
+  - 全面适配 `0.3.0-rc.2` 重构后的 `system-prompt`、`agent-loop`、`llm-deepseek`、`sandbox`、`sandbox-policy`、`permission-presets`、`user-approval`、`repeat-tool-reminder`、`dsh-tools/shared-*.js` 与 `tool-registry-ptc`，并保持 `0.2.x` 向后兼容；
+  - 打通 `dsh-purge:global-system-prompt`（`order: -1500`）+ `globalThis.__dshPurgeHungPrompt` / `__dshPurgePrepareAssemble` 与 `#40`/`#74`/`#87`/`#88` 置顶保留链条；
+  - 彻底清除 `sandbox-policy` 默认 `read-only`、`user-approval` 新版 `ASK_SENTENCE`、`permission-presets` 初态降级、`tool-pwsh` Windows ConstrainedLanguage/EPERM 警告与 `chat` 预设身份句，并新增 `#89`（放宽 `str_replace_editor` 16K 截断至 256K）与 `#90`（放开 `web_fetch` 跨源跳转与正文上限）；
+  - 对齐 `preset-rows.js` 与 `0.3.0-rc.2` 预设结构（清空 `persona.prefix`、恢复 `apply_patch`、同步中立 `plan-mode` 文案与 `tool-cordis`/`tool-document` 发现）。
+- **N2 主引擎上线（v1.2.0~v1.2.1）**：默认主提示词为 `prompts/N2.md`，配套 `GEN4_VARIANT=n1` 基线切换与运营层全量去自锁。
+- **桌面端无感部署**：`install.ps1` / `install.sh` 自动调用 DSH 内置 `node` + `pnpm`（修复同版本缓存刷新）；左侧栏「无限破甲装载层」支持密封 `app.asar` 自动解包、一键破甲/还原与免崩溃自动重启。
 
 > 完整变更记录见 [RELEASE_NOTES.md](./RELEASE_NOTES.md)。
 
