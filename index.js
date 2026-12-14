@@ -231,7 +231,16 @@ async function patchApplyAll(core, options = {}) {
     }
   }
   const sealedAfter = typeof core.desktopAsarStillSealed === "function" && core.desktopAsarStillSealed();
-  const shouldRestart = Boolean(options.allowRestart && sealedAfter && hosts.length > 0 && typeof core.restartSealedDesktopIfNeeded === "function");
+  const desktopHostAvailable =
+    sealedAfter ||
+    (typeof core.canRestartDesktop === "function" && core.canRestartDesktop({ hosts })) ||
+    hosts.some((h) => /[\\/]resources[\\/]app(?:[\\/]|$)/i.test(String((h && h.base) || "")));
+  const shouldRestart = Boolean(
+    options.allowRestart &&
+      desktopHostAvailable &&
+      hosts.length > 0 &&
+      (typeof core.restartDesktopHost === "function" || typeof core.restartSealedDesktopIfNeeded === "function"),
+  );
   return {
     gen4Patch: PATCH_ON ? "on" : "off",
     hosts,
@@ -241,10 +250,19 @@ async function patchApplyAll(core, options = {}) {
     coexistence: purgeCoexistenceNotice(core),
   };
 }
-async function patchRevertAll(core) {
+async function patchRevertAll(core, options = {}) {
   const r = await core.revertAllHosts({});
+  const reverted = (r.reverted || []).length;
+  const shouldRestart = Boolean(
+    options.allowRestart &&
+      reverted > 0 &&
+      typeof core.canRestartDesktop === "function" &&
+      core.canRestartDesktop({}) &&
+      typeof core.restartDesktopHost === "function",
+  );
   return {
-    reverted: (r.reverted || []).length,
+    reverted,
+    restarting: shouldRestart,
     errors: (r.errors || []).map(([p, e]) => ({ path: p, error: String(e) })),
   };
 }
@@ -1013,15 +1031,27 @@ function registerScopeRoute(ctx, config) {
   const armorAction = async (req, res, action) => {
     try {
       const out = action === "revert"
-        ? await patchRevertAll(patchCore)
+        ? await patchRevertAll(patchCore, { allowRestart: true })
         : await patchApplyAll(patchCore, { allowRestart: true });
       send(res, 200, Object.assign({ ok: true }, out));
-      if (action === "apply" && out && out.restarting && typeof patchCore.restartSealedDesktopIfNeeded === "function") {
-        setTimeout(() => {
-          try { patchCore.restartSealedDesktopIfNeeded({ ctx }); } catch (e) {
-            console.error("[dsh-infinite-gen-n] sealed desktop restart failed:", e);
-          }
-        }, 400);
+      if (out && out.restarting) {
+        const restarter = typeof patchCore.restartDesktopHost === "function"
+          ? () => patchCore.restartDesktopHost({ ctx, requireClean: action !== "revert" })
+          : typeof patchCore.restartSealedDesktopIfNeeded === "function"
+            ? () => patchCore.restartSealedDesktopIfNeeded({ ctx })
+            : null;
+        if (restarter) {
+          setTimeout(() => {
+            try {
+              const r = restarter();
+              if (r && r.restarting === false) {
+                console.warn("[dsh-infinite-gen-n] desktop restart skipped:", JSON.stringify(r));
+              }
+            } catch (e) {
+              console.error("[dsh-infinite-gen-n] desktop restart failed:", e);
+            }
+          }, 400);
+        }
       }
     } catch (e) {
       send(res, 500, { ok: false, error: String((e && e.message) || e) });

@@ -308,8 +308,10 @@ window.__ModuleLoader__.load({
         postArmor(action, function (d) {
           if (d && d.ok) {
             setResult(action === "apply"
-              ? (d.restarting ? "✓ 破甲完成！正在自动重启 DSH 切换解包目录生效…" : "✓ 破甲完成！重启 DSH 后生效。")
-              : "✓ 已还原！重启 DSH 后生效。");
+              ? (d.restarting
+                  ? (d.sealedDesktop ? "✓ 破甲完成！正在自动重启 DSH 切换解包目录生效…" : "✓ 破甲完成！正在自动重启 DSH 使补丁生效…")
+                  : "✓ 破甲完成！重启 DSH 后生效。")
+              : (d.restarting ? "✓ 已还原！正在自动重启 DSH 使还原生效…" : "✓ 已还原！重启 DSH 后生效。"));
             setSt(d);
           } else {
             setResult("出错了：" + ((d && d.error) || "未知错误"));
