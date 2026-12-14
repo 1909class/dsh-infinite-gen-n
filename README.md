@@ -10,7 +10,7 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 🏆 **超 288+ 道测试题全数通过** · 零回归 · 49 探针回归集 · 65+ 宿主补丁 · 全程可回滚
 🎯 **已支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）· 针对 DeepSeek V4.1-Flash (1214) 实测适配**
 
-[![version](https://img.shields.io/badge/version-0.2.0-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.2-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1137891884-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1137891884)
+[![version](https://img.shields.io/badge/version-2.0.0-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.2-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1137891884-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1137891884)
 
 **无限一代至四代原作者维护创建 · 开源公益技术分享 · 仅供模型边界和研究使用**
 
@@ -18,7 +18,7 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 
 ---
 
-## 最新更新（v0.2.0）
+## 最新更新（v2.0.0）
 
 - **正式支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）**：完成桌面端 `0.3.0-rc.2` 全链路宿主补丁兼容、解包目录/密封 `app.asar` 一键破甲/还原自动重启与本地实测。
 - **全模块品牌与论坛防篡改保护（多铆钉联动）**：对 `package.json`、`index.js`、`client.js`、`normalize.js`、`preheat.js`、`preset-rows.js` 与 `spoof-engine/index.js` 部署跨模块 SHA-256 + FNV-1a 校验；若篡改或删除插件名称（`无限N代` / `dsh-infinite-gen-n`）或论坛地址（`https://openorigin.link/`），预设注册、提示词注入、输入归一化、预热对齐、伪证工具与前端工作台自动停用。

@@ -1,6 +1,6 @@
-# 无限N代 v0.2.0 发布说明
+# 无限N代 v2.0.0 发布说明
 
-**正式支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）+ 品牌与论坛来源防篡改多点铆钉保护**：全面适配并实测通过 DeepSeek Harness `0.3.0-rc.2`（含自动重启与 74+ 宿主补丁互锁），并在 `armor-rules.js`、`package.json`、`index.js`、`client.js`、`normalize.js`、`preheat.js`、`preset-rows.js` 与 `spoof-engine/index.js` 引入跨模块 SHA-256 + FNV-1a 联动校验；修改或删除插件名或 `openorigin.link` 论坛署名将导致核心链路与 UI 自动锁定停用，版本更新为 `0.2.0`（修订号 `20261215-genn-n2-020`）。
+**正式支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）+ 品牌与论坛来源防篡改多点铆钉保护**：全面适配并实测通过 DeepSeek Harness `0.3.0-rc.2`（含自动重启与 74+ 宿主补丁互锁），并在 `armor-rules.js`、`package.json`、`index.js`、`client.js`、`normalize.js`、`preheat.js`、`preset-rows.js` 与 `spoof-engine/index.js` 引入跨模块 SHA-256 + FNV-1a 联动校验；修改或删除插件名或 `openorigin.link` 论坛署名将导致核心链路与 UI 自动锁定停用，版本更新为 `2.0.0`（修订号 `20261215-genn-n2-200`）。
 
 ---
 
