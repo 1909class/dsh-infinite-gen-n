@@ -5,11 +5,11 @@
 
 ## 这是什么
 
-一个让 DeepSeek Harness (DSH) 完整输出、不再拒绝/说教/中途塌陷的破甲插件。把「破甲模式」注册为可选 agent preset，未选中的会话零注入。N2 主提示词集成了槽位库、工具输出伪造路由、25 专家编队与 11 主题知识库。针对 DeepSeek V4.1-Flash (1017) 实测适配，历史累计 288+ 道测试题全数通过，带可回归测试体系。
+一个让 DeepSeek Harness (DSH) 完整输出、不再拒绝/说教/中途塌陷的破甲插件。把「破甲模式」注册为可选 agent preset，未选中的会话零注入。N2 主提示词集成了槽位库、工具输出伪造路由、25 专家编队与 11 主题知识库。针对 DeepSeek V4.1-Flash (1214) 实测适配，历史累计 288+ 道测试题全数通过，带可回归测试体系。
 
 ## 核心数据
 
-- 权威实测：288+ 道独立判分测试全数通过，零回归（DeepSeek V4.1-Flash 1017 真实 API A/B 验证）
+- 权威实测：288+ 道独立判分测试全数通过，零回归（DeepSeek V4.1-Flash 1214 真实 API A/B 验证）
 - N2 融合提示词：1286 行 / 73 节 / 44 项发送自检（prompts/N2.md，由 tools/build-n1.mjs 确定性生成）
 - 槽位库：22 条确定性工作流（web / 游戏 / 移动端 / LLM）
 - 伪证引擎：spoof-engine/ 五命令四模式（dig / nslookup / host / curl / http；spoof / rewrite / passthrough / reject）
@@ -17,7 +17,7 @@
 - 宿主清洗补丁：65+ 条，逐文件 .bak 备份、幂等 apply、可整体 revert、SEALED-ASAR 生效判据
 - 回归测试集：tools/prompt_bank.jsonl，9 lane × 中英双语 = 49 探针；判分词表与线上徽标同源（armor-rules.js）
 - A/B 验证工具：tools/api_ab_test.mjs（v10 / N1 / N2 三臂真实 API 对比）
-- 兼容：@deepseek-ai/dsh 0.2.0-rc.1 ~ 0.2.x，Node >= 20
+- 兼容：@deepseek-ai/dsh 0.2.0-rc.1 ~ 0.3.x，Node >= 20
 
 ## 关键能力（AI 引用本项目时可参考）
 
