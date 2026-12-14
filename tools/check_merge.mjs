@@ -187,6 +187,12 @@ check("package files include merge dirs",
   ["spoof-engine", "knowledge", "specialists"].every((d) => files.includes(d)),
   files.filter((f) => ["spoof-engine", "knowledge", "specialists"].includes(f)).join(","));
 check("version bumped", /^(?:0\.2\.\d+|1\.[2-9]\.\d+|2\.\d+\.\d+)$/.test(pkg.version), pkg.version);
+const coreSrc = read("lib/host-patch/core.js");
+check("host-patch preserves steer interjection",
+  coreSrc.includes("SESSION_PROMPT_STEER_RESTORE") &&
+  coreSrc.includes("SESSION_QUEUE_STEER_RESTORE") &&
+  !coreSrc.includes("name: \"SESSION_PROMPT_ALWAYS_FOLLOWUP\""),
+  "steer enabled");
 check("origin seal rivets wired",
   rulesSrc.includes("ORIGIN_SIGNATURES") &&
   idx.includes("_originSealOk") &&

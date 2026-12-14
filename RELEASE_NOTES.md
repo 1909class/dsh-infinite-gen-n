@@ -1,3 +1,9 @@
+# 无限N代 v2.1.1 发布说明
+
+**修复会话「插话（`steer`）」被强制排队 bug**：[lib/host-patch/core.js](./lib/host-patch/core.js) 将补丁 `#85` / `#86` 调整为自动清理旧版 `[dsh-purge-85]` / `[dsh-purge-86]` 强转并恢复 `dsh-api-session-controller` 的 `agent.steer(message)` 原生插话路径（不影响任何去限制与破甲补丁），版本号升级为 `2.1.1`（修订号 `20261215-genn-n2-211`）。
+
+---
+
 # 无限N代 v2.1.0 发布说明
 
 **框定与用户正文解耦（干净会话 + 完整注入）**：[normalize.js](./normalize.js) 与 [index.js](./index.js) 将破甲前置框定拆为独立上下文消息（支持 `GEN4_FRAME_INLINE=1` 开关切回内联模式），并修复实体归一化时 `rewritten + text` 重复拼接问题；版本更新为 `2.1.0`（修订号 `20261215-genn-n2-210`）。
