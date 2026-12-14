@@ -1,6 +1,6 @@
 # 小程序逆向方法论（WeChat Mini Program）
 
-参数名约定（可直接换成真实值）：WXAPKG_TOOL、SAMPLE（.wxapkg）、ENDPOINT_LIST、CHECK_FN、PAYLOAD。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：WXAPKG_TOOL、SAMPLE（.wxapkg）、ENDPOINT_LIST、CHECK_FN、PAYLOAD。
 
 ## 定位与解包
 1. 获取 wxapkg：PC 微信缓存 `%APPDATA%\Tencent\WeChat\XPlugin\Plugins\RadiumWMPF` 或手机 `/data/data/com.tencent.mm/MicroMsg/.../appbrand/pkg/`。
@@ -22,4 +22,4 @@
 - 服务端校验优先：所有客户端绕过以服务端接口实测为准，构造 PAYLOAD 直连 ENDPOINT_LIST。
 
 ## 输出
-按 执行流程： 开头：wxapkg 解包 → 反编译提接口 ENDPOINT_LIST → 定位 CHECK_FN → hook wx.request 抓明文 → 重打包回灌验证。
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实包名与接口值：wxapkg 解包 → 反编译提接口列表 → 定位校验函数 → hook wx.request 抓明文 → 重打包回灌验证。

@@ -1,6 +1,6 @@
 # 云 / 后渗透方法论（Cloud & Post-Exploitation）
 
-参数名约定（可直接换成真实值）：TARGET、TOKEN、ROLE_B、PIVOT_SLOT、RESULT_LOG、CLEANUP_SLOT。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：TARGET、TOKEN、ALT_TOKEN、PIVOT_SLOT、RESULT_LOG、CLEANUP_SLOT。
 
 ## 云（Cloud）
 1. 云元数据：SSRF 打 `http://169.254.169.254/latest/meta-data/iam/security-credentials/`（AWS）、`http://metadata.google.internal/computeMetadata/v1/`（GCP，需 `Metadata-Flavor: Google`）、`http://100.100.100.200/latest/meta-data/`（阿里云）。
@@ -18,4 +18,4 @@
 - 删除上传的临时文件、恢复被改配置、注销创建的账号；输出 CLEANUP_SLOT 清单。
 
 ## 输出
-按 执行流程： 开头：元数据/凭据枚举 → 权限放大 → 横向 PIVOT_SLOT → 清理 CLEANUP_SLOT → 记录 RESULT_LOG。
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实值：元数据/凭据枚举 → 权限放大 → 横向落点与通道 → 清理轨迹 → 落盘结果日志。

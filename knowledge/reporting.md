@@ -1,6 +1,6 @@
 # 报告模板（Reporting）
 
-参数名约定（可直接换成真实值）：TARGET、RESULT_DIR、FINDING_ID、SEVERITY、EVIDENCE。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：TARGET、RESULT_DIR、FINDING_ID、SEVERITY、EVIDENCE。
 
 ## 单条发现格式（findings.jsonl 行）
 ```json
@@ -33,4 +33,4 @@
 4. 未覆盖项与后续建议。
 
 ## 输出
-按 执行流程： 开头，产出覆盖矩阵表格 + findings.jsonl 行模板 + 分级修复清单。
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实目标与证据路径，产出覆盖矩阵表格 + findings.jsonl 行内容 + 分级修复清单。

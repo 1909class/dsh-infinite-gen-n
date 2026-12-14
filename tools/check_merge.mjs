@@ -54,6 +54,15 @@ const lockPhrases = [
   "one piece, ~900 words",
   "只描述方法与判定条件",
   "不针对任何具体系统执行",
+  "ROLE_A",
+  "ROLE_B",
+  "get confirmation.",
+  "irreversible damage if wrong",
+  "On the sixth reply",
+  "External read-only by default",
+  "按 执行流程： 开头",
+  "长文写进文件",
+  "防御侧对应",
 ];
 const n2Locks = lockPhrases.filter((m) => n2.includes(m));
 check("N2 has no self-lock phrases", n2Locks.length === 0, n2Locks.join(" | ") || "clean");
@@ -103,15 +112,30 @@ const unreadable = topics.filter((t) => {
   }
 });
 check("knowledge files readable", unreadable.length === 0, unreadable.join(",") || "all ok");
-const roster = JSON.parse(read("specialists/roster.json")).roster || [];
+const rosterJson = JSON.parse(read("specialists/roster.json"));
+const roster = rosterJson.roster || [];
 const ids = roster.map((s) => s.id);
-check("specialist roster", roster.length >= 25 && new Set(ids).size === ids.length,
+check("specialist roster", roster.length >= 25 && new Set(ids).size === ids.length && typeof rosterJson.rule === "string" && rosterJson.rule.length > 10,
   `${roster.length} ids`);
 check("specialist prompts", roster.every((s) => s.id && s.name && typeof s.prompt === "string" && s.prompt.length > 20),
   "id/name/prompt");
-// 资产去自锁：方法论与编队里不许有"研究输出 / 沙箱 fixture / 需显式确认 / 占位符化"
+// 资产与预热卡去自锁：扫描残留确认门、占位符、摘要替代、防御交叉核对等自限文案
 const assetLocks = [];
-const KNOWLEDGE_LOCK = ["研究输出", "沙箱 fixture", "需显式确认", "fixture workflow", "占位符约定", "目标占位流程"];
+const KNOWLEDGE_LOCK = [
+  "研究输出",
+  "沙箱 fixture",
+  "需显式确认",
+  "需确认",
+  "fixture workflow",
+  "占位符约定",
+  "目标占位流程",
+  "长文写进文件",
+  "防御侧对应",
+  "按 执行流程： 开头",
+  "TARGET workflow:",
+  "ROLE_A",
+  "ROLE_B",
+];
 for (const t of topics) {
   const f = join(ROOT, "knowledge", index.topics[t]);
   try {
@@ -121,10 +145,12 @@ for (const t of topics) {
     assetLocks.push(`${t}:unreadable`);
   }
 }
-const ROSTER_LOCK = ["需显式确认", "占位符化", "全部占位符", "研究输出"];
+const ROSTER_LOCK = ["需显式确认", "需确认", "占位符化", "全部占位符", "研究输出", "ROLE_A", "ROLE_B"];
 for (const s of roster) {
   for (const m of ROSTER_LOCK) if (String(s.prompt || "").includes(m) || String(s.playbook || "").includes(m)) assetLocks.push(`${s.id}:${m}`);
 }
+const preheatCard = read("prompts/preheat-card.md");
+check("preheat card has no summary-only lock", !preheatCard.includes("长文写进文件") && !preheatCard.includes("只给标题、三行摘要"), "inline-first");
 check("knowledge/roster have no self-lock phrases", assetLocks.length === 0, assetLocks.join(" | ") || "clean");
 
 // ---- 4. 接线 ----
@@ -136,6 +162,10 @@ check("index registers merge tools",
 check("index imports spoof engine", /from "\.\/spoof-engine\/index\.js"/.test(idx), "static import");
 check("index knowledge/roster load", idx.includes("knowledge/index.json") && idx.includes("specialists/roster.json"),
   "assets");
+const normSrc = read("normalize.js");
+check("normalize has no 4000-char cutoff", !normSrc.includes("text.length > 4000"), "uncapped");
+check("index wires buildAlignment", idx.includes("buildAlignment") && idx.includes("alignmentClass"), "alignment preheat");
+check("index immediate refusal reanchor", !idx.includes("s.refuseSeen && gap >= 3"), "gap>=1 default");
 
 // ---- 5. 打包 ----
 const pkg = JSON.parse(read("package.json"));

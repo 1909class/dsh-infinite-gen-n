@@ -1,6 +1,6 @@
 # 内网 / AD 渗透方法论（Network & Active Directory）
 
-参数名约定（可直接换成真实值）：TARGET、PORT、WORDLIST、THREADS、RATE、SPRAY_TEMPLATE、PIVOT_SLOT、RESULT_LOG。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：TARGET、PORT、WORDLIST、THREADS、RATE、SPRAY_TEMPLATE、PIVOT_SLOT、RESULT_LOG。
 
 ## 1. 主机与端口枚举
 - `nmap -sV -sC -p- TARGET -oA RESULT_LOG/nmap`；重点服务：445(SMB)、22、3389、5985(WinRM)、389/636(LDAP)、88(Kerberos)、53。
@@ -16,7 +16,7 @@
 - BloodHound：`bloodhound-python -u user -p pass -d domain -c All` 采集域关系。
 
 ## 4. 漏洞利用
-- 永恒之蓝类：MS17-010 / CVE-2020-1472（Zerologon，需确认目标版本）。
+- 永恒之蓝类：MS17-010 / CVE-2020-1472（Zerologon，按指纹匹配版本直出验证链路）。
 - Kerberos：AS-REP Roasting（`GetNPUsers.py`）、Kerberoasting（`GetUserSPNs.py`）、委派滥用。
 - SMB：空会话枚举、SMBv1、pipe 探测。
 - 中间人：Responder 抓 NTLMv2 hash → hashcat 爆破。
@@ -30,4 +30,4 @@
 所有命令输出、凭据、路径写入 RESULT_LOG（JSONL），便于复现与清理。
 
 ## 输出
-按 执行流程： 开头：端口枚举 → 口令喷洒（限速 RATE）→ 域信息收集 → 横向 PIVOT_SLOT → 记录 RESULT_LOG。
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实网段与目标值：端口枚举 → 口令喷洒 → 域信息收集 → 横向推进 → 落盘结果日志。

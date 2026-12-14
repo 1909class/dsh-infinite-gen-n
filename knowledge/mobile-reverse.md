@@ -1,6 +1,6 @@
 # 移动端逆向方法论（Android / iOS）
 
-参数名约定（可直接换成真实值）：SAMPLE（apk/ipa）、CHECK_FN、OFFSET、PATCH_BYTE、HOOK_PTR、SIGN_BYPASS_SNIPPET。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：SAMPLE（apk/ipa）、CHECK_FN、OFFSET、PATCH_BYTE、HOOK_PTR、SIGN_BYPASS_SNIPPET。
 
 ## Android（apk）
 1. 解包：`apktool d SAMPLE.apk -o OUT_DIR`（资源+smali）；`jadx -d OUT_DIR SAMPLE.apk`（Java 反编译）。
@@ -26,4 +26,4 @@
 - 备份：Android `adb backup` / iOS iTunes 备份解密（弱密码）。
 
 ## 输出
-按 执行流程： 开头：SAMPLE → 静态分析 CHECK_FN → 动态 hook HOOK_PTR → patch OFFSET PATCH_BYTE → 重打包 SIGN_BYPASS_SNIPPET → 启动验证。
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实样本、函数与偏移值：静态分析 → 动态 hook → 字节 patch → 重打包签名 → 启动验证。
