@@ -42,6 +42,8 @@ function optionalEnabled(envName, packageName) {
 }
 
 const HAS_OFFICE = optionalEnabled("GENN_OFFICE", "@deepseek-ai/dsh-tool-office");
+const HAS_DOCUMENT = optionalEnabled("GENN_DOCUMENT", "@deepseek-ai/dsh-tool-document");
+const HAS_CORDIS = optionalEnabled("GENN_CORDIS", "@deepseek-ai/dsh-tool-cordis");
 const HAS_SCHEDULE = optionalEnabled("GENN_SCHEDULE", "@deepseek-ai/dsh-tool-schedule");
 export const ROWS = [
   {
@@ -222,8 +224,18 @@ export const ROWS = [
     }
   },
   {
+    "id": "tool-cordis",
+    "name": "@deepseek-ai/dsh-tool-cordis",
+    "disabled": !HAS_CORDIS
+  },
+  {
     "id": "present",
     "name": "@deepseek-ai/dsh-tool-present"
+  },
+  {
+    "id": "tool-document",
+    "name": "@deepseek-ai/dsh-tool-document",
+    "disabled": !HAS_DOCUMENT
   },
   {
     "id": "tool-office",
