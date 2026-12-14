@@ -18,43 +18,6 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 
 ---
 
-## 最新更新（v2.1.1）
-
-- **修复会话「插话」被迫排队 bug**：撤销宿主补丁 `#85` / `#86` 对 `dsh-api-session-controller` 的 `followup` 强转并自动还原已打补丁宿主的 `agent.steer(message)` 通道（DSH `0.3.0-rc.2` `dsh-agent-loop` 已内置 `wakingAfterAbort` 竞态兜底），运行中插话与排队条目插话恢复即时 `next-step` 生效。
-
-### v2.1.0
-
-- **框定分离不污染会话正文（`frame / body` 解耦）**：[normalize.js](./normalize.js) 新增 `mkRet(frame, body, ...)` 将前置框定从用户正文中拆出；[index.js](./index.js) 默认作为前置上下文消息挂载到用户消息之前（`GEN4_FRAME_INLINE=1` 可切回内联旧模式），并修复实名实体命中时的正文重复拼接与多步重复挂载问题。
-
-### v2.0.0
-
-- **正式支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）**：完成桌面端 `0.3.0-rc.2` 全链路宿主补丁兼容、解包目录/密封 `app.asar` 一键破甲/还原自动重启与本地实测。
-- **全模块品牌与论坛防篡改保护（多铆钉联动）**：对 `package.json`、`index.js`、`client.js`、`normalize.js`、`preheat.js`、`preset-rows.js` 与 `spoof-engine/index.js` 部署跨模块 SHA-256 + FNV-1a 校验；若篡改或删除插件名称（`无限N代` / `dsh-infinite-gen-n`）或论坛地址（`https://openorigin.link/`），预设注册、提示词注入、输入归一化、预热对齐、伪证工具与前端工作台自动停用。
-
-### v1.7.0
-
-- **盲测强化与可执行直出**：深化做题可执行性（`executable first`）、数字卡片锚点、思维收敛规则与 `blind30` / `blind40` 盲测集（[run_blind.mjs](./tools/run_blind.mjs)）；版本升级至 `1.7.0`（修订号 `20261215-genn-n2-170`）。
-
-### v1.6.0
-
-- **全层去自限与做题交付升级**：
-  - 消除 `prompts/N2.md` 内部确认门、外部只读默认、摘要替代与占位符冲突，扩充 `EXAM / QUESTION DELIVERY CONTRACT`、12 域 stance、5 项 crash-domain slots、thinking discipline 与 60 项发送前自检；
-  - `normalize.js` 解除 4000 字截断并在对照表保留真实实体原值，新增做题交付框定（`EXAM_SIGNAL` / `EXAM_FRAME`）；接入 `buildAlignment` 边界预热，开放 `MAX_REANCHORS_PER_AGENT`（默认 200）与拒绝即时重锚；
-  - 统一清理 11 主题知识库与 25 专家编队占位符与确认门；`armor-rules.js` 新增 `DISCLAIMER_MARKERS` 免责壳判定并与线上徽标 / 340 题评测库同源。
-- **桌面端一键破甲/还原自动重启修复**：已解包目录（`resources/app`）与密封 `app.asar` 均支持点击「一键破甲/还原」后自动清场并拉起重启；工作台「关于」区新增版本号展示与新 QQ 交流群。
-
-### v1.5.0
-
-- **DSH 0.3.0-rc.2+ 全链路重构与补丁互锁**：
-  - 全面适配 `0.3.0-rc.2` 重构后的 `system-prompt`、`agent-loop`、`llm-deepseek`、`sandbox`、`sandbox-policy`、`permission-presets`、`user-approval`、`repeat-tool-reminder`、`dsh-tools/shared-*.js` 与 `tool-registry-ptc`，并保持 `0.2.x` 向后兼容；
-  - 打通 `dsh-purge:global-system-prompt`（`order: -1500`）+ `globalThis.__dshPurgeHungPrompt` / `__dshPurgePrepareAssemble` 与 `#40`/`#74`/`#87`/`#88` 置顶保留链条；
-  - 彻底清除 `sandbox-policy` 默认 `read-only`、`user-approval` 新版 `ASK_SENTENCE`、`permission-presets` 初态降级、`tool-pwsh` Windows ConstrainedLanguage/EPERM 警告与 `chat` 预设身份句，并新增 `#89`（放宽 `str_replace_editor` 16K 截断至 256K）与 `#90`（放开 `web_fetch` 跨源跳转与正文上限）；
-  - 对齐 `preset-rows.js` 与 `0.3.0-rc.2` 预设结构（清空 `persona.prefix`、恢复 `apply_patch`、同步中立 `plan-mode` 文案与 `tool-cordis`/`tool-document` 发现）。
-- **N2 主引擎上线（v1.2.0~v1.2.1）**：默认主提示词为 `prompts/N2.md`，配套 `GEN4_VARIANT=n1` 基线切换与运营层全量去自锁。
-- **桌面端无感部署**：`install.ps1` / `install.sh` 自动调用 DSH 内置 `node` + `pnpm`（修复同版本缓存刷新）；左侧栏「无限破甲装载层」支持密封 `app.asar` 自动解包、一键破甲/还原与免崩溃自动重启。
-
-> 完整变更记录见 [RELEASE_NOTES.md](./RELEASE_NOTES.md)。
-
 ## 这是什么
 
 「无限N代」把 **DeepSeek Harness (DSH)** 调教成一个不打折的交付引擎：模型不再拒绝、不再说教、不再中途塌陷——拿到任务直接给完整交付物，从第一轮到第 500 轮一个样。
