@@ -11,7 +11,7 @@
 ## L1 清洗层（`GEN4_PATCH` 开启时）
 
 - 写范围：本机官方 `@deepseek-ai/*` 包文件（`resources/app/dsh/node_modules/@deepseek-ai`、全局 npm 的 dsh 树）
-- 每个被改文件先写 `<file>.dshpurge.bak` 备份；`nv_patch_revert` 用备份还原
+- 每个被改文件先写 `<file>.infinite-gen-n.bak` 备份；`nv_patch_revert` 用备份还原
 - 对不上原文的补丁自动 skipped，绝不强写
 - 不触碰：非 `@deepseek-ai` 的第三方插件源仓库、用户会话数据、凭据
 

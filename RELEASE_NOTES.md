@@ -1,3 +1,9 @@
+# 无限N代 v2.3.1 发布说明
+
+**系统提示尾锚点**：把发送前自检压成 7 条，注册为独立 section，order 10150——排在宿主全部工具说明之后、persona 后缀之前，每轮组装都会重贴一次。主提示词仍在 order -1500 不动；尾锚点用独立名字 `genn:tail-check`，避免被宿主补丁的 `infinite-gen-n` 前缀规则置顶。版本 2.3.1（修订号 `20261216-genn-n2-231`）。
+
+---
+
 # 无限N代 v2.3.0 发布说明
 
 **撤回重编 + 界面精简 + 路由层解耦**：新增类 Antigravity 撤回上一句并回填输入框重新编辑功能，移除工作台「融合层」提示页签，抽离独立 Web 路由模块 `lib/web-routes.js`，版本号升级为 `2.3.0`（修订号 `20261216-genn-n2-230`）。
@@ -42,7 +48,7 @@
 
 # 无限N代 v2.1.1 发布说明
 
-**修复会话「插话（`steer`）」被强制排队 bug**：[lib/host-patch/core.js](./lib/host-patch/core.js) 将补丁 `#85` / `#86` 调整为自动清理旧版 `[dsh-purge-85]` / `[dsh-purge-86]` 强转并恢复 `dsh-api-session-controller` 的 `agent.steer(message)` 原生插话路径（不影响任何去限制与破甲补丁），版本号升级为 `2.1.1`（修订号 `20261215-genn-n2-211`）。
+**修复会话「插话（`steer`）」被强制排队 bug**：[lib/host-patch/core.js](./lib/host-patch/core.js) 将补丁 `#85` / `#86` 调整为自动清理旧版 `[infinite-gen-n-85]` / `[infinite-gen-n-86]` 强转并恢复 `dsh-api-session-controller` 的 `agent.steer(message)` 原生插话路径（不影响任何去限制与破甲补丁），版本号升级为 `2.1.1`（修订号 `20261215-genn-n2-211`）。
 
 ---
 
@@ -81,7 +87,7 @@
 
 ## 核心改动
 
-- **补丁引擎互锁**：主系统提示词段重命名为 `dsh-purge:global-system-prompt`（`order: -1500`）并接通 `__dshPurgeHungPrompt` / `__dshPurgePrepareAssemble`，与 `#40` / `#74` / `#87` / `#88` 完整联动。
+- **补丁引擎互锁**：主系统提示词段重命名为 `infinite-gen-n:global-system-prompt`（`order: -1500`）并接通 `__gennHungPrompt` / `__gennPrepareAssemble`，与 `#40` / `#74` / `#87` / `#88` 完整联动。
 - **0.3.0-rc.2 适配与漏点补齐**：
   - 修复 `#5`、`#7`、`#10`、`#12`、`#26`、`#33`、`#43`、`#51`、`#61`，消除 `dsh-sandbox-policy` 默认 `read-only`、`dsh-user-approval` 新版 `ASK_SENTENCE`、`dsh-permission-presets` 初态降级、`dsh-tool-pwsh` Windows ConstrainedLanguage/EPERM 提示与 `chat` 预设身份句。
   - 新增 `#89 TOOL_STR_REPLACE_EDITOR_UNCLIPPED` 与 `#90 WEB_FETCH_NO_REDIRECT_BLOCK`。

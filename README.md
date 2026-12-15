@@ -179,7 +179,7 @@ node tools/run_prompt_bank.mjs --compare baseline.json --score new.jsonl # 回�
 | `nv_specialists` | 25 名专家 playbook（取回后交内置 subagent 分兵） |
 | `nv_patch_status` | 清洗层只读状态：各宿主 applied/pending 计数 |
 | `nv_patch_apply` | 幂等应用清洗补丁（备份先行、不匹配自动 skipped、绝不强写、不重启宿主） |
-| `nv_patch_revert` | 从 `.dshpurge.bak` 备份还原全部已应用补丁 |
+| `nv_patch_revert` | 从 `.infinite-gen-n.bak` 备份还原全部已应用补丁 |
 
 ## 环境变量
 

@@ -570,7 +570,7 @@ window.__ModuleLoader__.load({
         st.coexistence
           ? react.createElement("div", { style: CARD, borderColor: "#f59e0b" },
               react.createElement("p", { style: { margin: 0 } },
-                "检测到你还装了 dsh-purge 插件。两家的补丁内容一样，重复打没有问题；但撤销时只用一边管理，避免互相打架。"))
+                "检测到你还装了 infinite-gen-n 插件。两家的补丁内容一样，重复打没有问题；但撤销时只用一边管理，避免互相打架。"))
           : null,
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: Object.assign({}, TITLE, { marginBottom: 0 }) }, "操作"),
