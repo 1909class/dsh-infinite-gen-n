@@ -1026,7 +1026,13 @@ function sameOrigin(req) {
   try {
     const url = new URL(origin);
     if (url.protocol === "dsh-app:") return true;
-    return url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "::1" || url.hostname === "[::1]";
+    if (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "::1" || url.hostname === "[::1]") return true;
+    // Bind `dsh web --host <LAN IP>` and the browser's Origin is that host:port,
+    // not loopback. Accept the request's own authority (same-origin) — the
+    // loopback-only rule refused every write route with 403 {"error":"origin"}
+    // when the Web UI was opened through a LAN address.
+    const host = String(headers.host || "").trim().toLowerCase();
+    return host.length > 0 && url.host.toLowerCase() === host;
   } catch {
     return false;
   }
