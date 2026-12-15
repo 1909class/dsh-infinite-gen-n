@@ -10,6 +10,9 @@
 #   ./uninstall.sh -P                 # 连 plugin-backups 一起清掉（不可恢复）
 set -euo pipefail
 
+# macOS 自带 bash 3.2 在双引号内遇到 "$var" 紧跟中文/非 ASCII 时会把后续字节并进变量名，
+# 配合 set -u 直接报 unbound variable。因此 $var + 中文一律写成 ${var}中文。
+
 PLUGIN="dsh-infinite-gen-n"
 PROFILE="desktop"
 DRY_RUN=0
@@ -75,7 +78,7 @@ if (json.dsh?.profile?.bundles && Array.isArray(json.dsh.profile.bundles)) {
 }
 fs.writeFileSync(file, JSON.stringify(json, null, 2) + '\n');
 NODE
-        ok "已从 package.json 摘掉 $PLUGIN（已留 .bak）"
+        ok "已从 package.json 摘掉 ${PLUGIN}（已留 .bak）"
       elif command -v python3 >/dev/null 2>&1; then
         python3 - "$PJ" "$PLUGIN" <<'PY'
 import json, sys
@@ -92,7 +95,7 @@ with open(p, 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
     f.write('\n')
 PY
-        ok "已从 package.json 摘掉 $PLUGIN（已留 .bak）"
+        ok "已从 package.json 摘掉 ${PLUGIN}（已留 .bak）"
       else
         warn "缺少 node/python3，跳过直接改写 package.json 以避免 JSON 格式破坏"
       fi

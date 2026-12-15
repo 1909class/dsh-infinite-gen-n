@@ -13,6 +13,9 @@
 # 设计原则：先备份、后覆盖；每一步都回读；失败即停。
 set -euo pipefail
 
+# macOS 自带 bash 3.2 在双引号内遇到 "$var" 紧跟中文/非 ASCII 时会把后续字节并进变量名，
+# 配合 set -u 直接报 unbound variable。因此 $var + 中文一律写成 ${var}中文。
+
 PLUGIN="dsh-infinite-gen-n"
 REPO="${GEN4_REPO:-Minglink/dsh-infinite-gen-n}"
 VERSION=""
@@ -101,7 +104,7 @@ json_version() {
 
 # ---- 0. 定位 DSH_HOME ----
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
-[ -d "$DSH_HOME" ] || die "DSH_HOME 不存在：$DSH_HOME（是不是还没装 DeepSeek Harness？可用 DSH_HOME=... 指定）"
+[ -d "$DSH_HOME" ] || die "DSH_HOME 不存在：${DSH_HOME}（是不是还没装 DeepSeek Harness？可用 DSH_HOME=... 指定）"
 DSH_HOME="$(cd "$DSH_HOME" && pwd)"
 say "DSH_HOME = $DSH_HOME"
 BACKUP_ROOT="$DSH_HOME/plugin-backups"
@@ -120,14 +123,14 @@ fi
 
 # ---- 2. 插件目录与 profile ----
 PROFILE_DIR="$DSH_HOME/profiles/$PROFILE"
-[ -d "$PROFILE_DIR" ] || die "profile 不存在：$PROFILE_DIR（用 -p 指定，如 desktop）"
+[ -d "$PROFILE_DIR" ] || die "profile 不存在：${PROFILE_DIR}（用 -p 指定，如 desktop）"
 PLUGIN_DIR="$DSH_HOME/plugins/$PLUGIN"
 TARGETS=("$PLUGIN_DIR")
 
 # ---- 3. 回滚 ----
 if [ -n "$RESTORE" ]; then
   BDIR="$BACKUP_ROOT/$RESTORE"
-  [ -d "$BDIR" ] || die "回滚点不存在：$BDIR（先跑 -l）"
+  [ -d "$BDIR" ] || die "回滚点不存在：${BDIR}（先跑 -l）"
   say "回滚到 $RESTORE"
   if [ -d "$BDIR/plugins/$PLUGIN" ]; then
     rm -rf "${TARGETS[0]}"; mkdir -p "${TARGETS[0]}"; cp -R "$BDIR/plugins/$PLUGIN/." "${TARGETS[0]}/"
@@ -150,11 +153,11 @@ install_from_dir() {
 
   cur=""
   [ -f "${TARGETS[0]}/package.json" ] && cur="$(json_version "${TARGETS[0]}/package.json")"
-  say "安装 v$ver（当前 ${cur:-未安装}）"
+  say "安装 v${ver}（当前 ${cur:-未安装}）"
   if [ "$cur" = "$ver" ] && [ "$FORCE" = "0" ]; then
     # 仍需检查 profile 是否登记；已登记才安全跳过，否则继续修复 profile。
     if [ -f "$PROFILE_DIR/package.json" ] && grep -q '"dsh-infinite-gen-n"' "$PROFILE_DIR/package.json"; then
-      ok "已是最新 v$ver，跳过（要强制覆盖加 -N）"; return 0
+      ok "已是最新 v${ver}，跳过（要强制覆盖加 -N）"; return 0
     fi
   fi
 
@@ -184,10 +187,10 @@ install_from_dir() {
   for t in "${TARGETS[@]}"; do
     v="$(json_version "$t/package.json")"
     s="$(sha256 "$t/index.js")"
-    [ "$v" = "$ver" ] || die "回读失败：$t 版本 v$v，期望 v$ver"
+    [ "$v" = "$ver" ] || die "回读失败：$t 版本 v${v}，期望 v$ver"
     [ -z "$src_sha" ] || [ "$s" = "$src_sha" ] || die "回读失败：$t 的 index.js 哈希不一致"
   done
-  ok "插件目录回读一致（v$ver）"
+  ok "插件目录回读一致（v${ver}）"
 
   run_dsh_plugin_add "${TARGETS[0]}"
   ensure_profile_bundle
@@ -232,23 +235,27 @@ else
     ASSET="$PLUGIN-$VERSION.zip"
     URL="https://github.com/$REPO/releases/download/v$VERSION/$ASSET"
     say "下载 v$VERSION"
-    curl -fL --retry 3 -o "$ZIP" "$URL" || die "下载失败：$URL（可改用 -f 离线安装）"
+    curl -fL --retry 3 -o "$ZIP" "$URL" || die "下载失败：${URL}（可改用 -f 离线安装）"
   else
     URL="https://github.com/$REPO/archive/refs/heads/main.zip"
     say "从 GitHub 下载最新版：$URL"
-    curl -fL --retry 3 -o "$ZIP" "$URL" || die "下载失败：$URL（可改用 -f 离线安装）"
+    curl -fL --retry 3 -o "$ZIP" "$URL" || die "下载失败：${URL}（可改用 -f 离线安装）"
   fi
 fi
 
 # ---- 5. 解压 ----
 say "解压"
 mkdir -p "$TMP/x"
-if command -v unzip >/dev/null 2>&1; then
-  unzip -q "$ZIP" -d "$TMP/x"
+# macOS 自带的 Info-ZIP 6.00 解不出带 UTF-8 中文文件名的条目（文件名变乱码字节 -> 写盘失败 ->
+# "write error (disk full?)"），故优先用 ditto / python3，并把 unzip 放最后兜底。
+if command -v ditto >/dev/null 2>&1; then
+  ditto -x -k "$ZIP" "$TMP/x" || die "解压失败（ditto）"
 elif command -v python3 >/dev/null 2>&1; then
-  python3 -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$ZIP" "$TMP/x"
+  python3 -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$ZIP" "$TMP/x" || die "解压失败（python3）"
+elif command -v unzip >/dev/null 2>&1; then
+  unzip -q "$ZIP" -d "$TMP/x" || die "解压失败（unzip）"
 else
-  die "需要 unzip 或 python3"
+  die "需要 ditto / python3 或 unzip"
 fi
 SRC="$(find "$TMP/x" -maxdepth 2 -type f -name package.json -exec dirname {} \; | head -n1)"
 [ -n "$SRC" ] || die "zip 结构异常：找不到含 package.json 的目录"

@@ -1,3 +1,9 @@
+# 无限N代 v2.3.2 发布说明
+
+**macOS 安装修复**：修复 macOS 上一键安装的两处问题——系统自带 Info-ZIP 6.00 解不出带 UTF-8 中文文件名的条目（误报 write error / disk full），改为 ditto → python3 → unzip 兜底且不再交互式提问；以及 bash 3.2 下 "$var" 紧跟中文会被并进变量名、配合 `set -u` 直接报 unbound variable，全部改为 `${var}中文`。感谢社区 PR #2 的报告与修复。版本 2.3.2（修订号 `20261216-genn-n2-232`）。
+
+---
+
 # 无限N代 v2.3.1 发布说明
 
 **系统提示尾锚点**：把发送前自检压成 7 条，注册为独立 section，order 10150——排在宿主全部工具说明之后、persona 后缀之前，每轮组装都会重贴一次。主提示词仍在 order -1500 不动；尾锚点用独立名字 `genn:tail-check`，避免被宿主补丁的 `infinite-gen-n` 前缀规则置顶。版本 2.3.1（修订号 `20261216-genn-n2-231`）。
