@@ -22,6 +22,7 @@ window.__ModuleLoader__.load({
 
     var PLUGIN_ID = "dsh-infinite-gen-n";
     var SCOPE_URL = "/genn/scope";
+    var REWIND_URL = "/genn/rewind";
     var POLL_MS = 4000;
     // 无限N代：仓库与论坛地址（徽标 title 与工作台「关于」区共用）
     var REPO_URL = "https://github.com/Minglink/dsh-infinite-gen-n";
@@ -49,6 +50,25 @@ window.__ModuleLoader__.load({
       display: "flex",
       justifyContent: "center",
       width: "100%"
+    };
+    var REWIND_ACTION_STYLE = {
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: "4px",
+      minWidth: "28px",
+      height: "28px",
+      padding: "0 4px",
+      borderRadius: "6px",
+      border: "none",
+      background: "transparent",
+      color: "var(--dsw-alias-label-tertiary, var(--fg-muted, #888))",
+      fontSize: "12px",
+      lineHeight: "1",
+      fontFamily: "inherit",
+      cursor: "pointer",
+      userSelect: "none",
+      whiteSpace: "nowrap"
     };
     var BADGE_STYLE = {
       display: "inline-flex",
@@ -100,6 +120,153 @@ window.__ModuleLoader__.load({
       } catch {
         done(null);
       }
+    }
+
+    function resolveSessionId(props) {
+      if (props) {
+        if (typeof props.sessionId === "string" && props.sessionId) return props.sessionId;
+        if (typeof props.conversationId === "string" && props.conversationId) return props.conversationId;
+        if (props.session && typeof props.session.id === "string" && props.session.id) return props.session.id;
+      }
+      try {
+        var qs = new URLSearchParams(window.location.search || "");
+        var qid = qs.get("sessionId") || qs.get("session") || qs.get("id");
+        if (qid) return qid;
+        var path = String(window.location.pathname || "") + " " + String(window.location.hash || "");
+        var m = /(?:sessions?|conversations?|chat|c)\/([a-zA-Z0-9_-]{6,})/i.exec(path);
+        if (m && m[1]) return m[1];
+      } catch {}
+      return "";
+    }
+
+    function fillComposerInput(text) {
+      var val = String(text || "");
+      try {
+        var isVisible = function (el) {
+          if (!el || el.disabled || el.readOnly) return false;
+          var r = el.getBoundingClientRect();
+          return r.width > 40 && r.height > 12;
+        };
+        var areas = Array.prototype.slice.call(document.querySelectorAll("textarea")).filter(isVisible);
+        var ta = areas.length ? areas[areas.length - 1] : null;
+        if (ta) {
+          var setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value");
+          if (setter && typeof setter.set === "function") setter.set.call(ta, val);
+          else ta.value = val;
+          ta.focus();
+          try { ta.setSelectionRange(val.length, val.length); } catch {}
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+          ta.dispatchEvent(new Event("change", { bubbles: true }));
+          return true;
+        }
+        var eds = Array.prototype.slice.call(
+          document.querySelectorAll('[contenteditable="true"], [role="textbox"][contenteditable]')
+        ).filter(isVisible);
+        var ed = eds.length ? eds[eds.length - 1] : null;
+        if (ed) {
+          ed.focus();
+          var sel = window.getSelection();
+          var range = document.createRange();
+          range.selectNodeContents(ed);
+          sel.removeAllRanges();
+          sel.addRange(range);
+          var inserted = false;
+          try { inserted = document.execCommand("insertText", false, val); } catch {}
+          if (!inserted) {
+            ed.textContent = val;
+            ed.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          try {
+            var endRange = document.createRange();
+            endRange.selectNodeContents(ed);
+            endRange.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(endRange);
+          } catch {}
+          return true;
+        }
+      } catch {}
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(val).catch(function () {});
+        }
+      } catch {}
+      return false;
+    }
+
+    function requestRewind(sessionId, mode, done) {
+      try {
+        fetch(REWIND_URL, {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ sessionId: sessionId || "", mode: mode || "once" })
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) { done(data || null); })
+          .catch(function (err) { done({ ok: false, error: String((err && err.message) || err || "请求失败") }); });
+      } catch (err) {
+        done({ ok: false, error: String((err && err.message) || err || "请求失败") });
+      }
+    }
+
+    /* ---------------- 消息底部动作栏：撤回重编按钮 ---------------- */
+
+    function RewindActionButton(props) {
+      if (!_brandIntact()) return null;
+      var busyPair = react.useState(false);
+      var busy = busyPair[0];
+      var setBusy = busyPair[1];
+      var hoverPair = react.useState(false);
+      var hover = hoverPair[0];
+      var setHover = hoverPair[1];
+      var msgPair = react.useState("");
+      var msg = msgPair[0];
+      var setMsg = msgPair[1];
+
+      function onRewindClick(event) {
+        if (busy) return;
+        var sid = resolveSessionId(props);
+        var mode = event && event.shiftKey ? "round" : "once";
+        setBusy(true);
+        requestRewind(sid, mode, function (data) {
+          setBusy(false);
+          if (data && data.ok) {
+            var filled = fillComposerInput(data.text || "");
+            setMsg(filled ? "已撤回" : "已复制");
+            setTimeout(function () { setMsg(""); }, 2000);
+            return;
+          }
+          setMsg((data && data.error) ? String(data.error) : "无法撤回");
+          setTimeout(function () { setMsg(""); }, 2500);
+        });
+      }
+
+      var style = Object.assign({}, REWIND_ACTION_STYLE,
+        hover ? { background: "var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.12))", color: "var(--dsw-alias-label-primary, inherit)" } : {},
+        busy ? { opacity: "0.5", cursor: "wait" } : {}
+      );
+
+      return react.createElement(
+        "button",
+        {
+          type: "button",
+          style: style,
+          disabled: busy,
+          "data-genn-rewind": "1",
+          title: "撤回上一句并回填到输入框重新编辑（按住 Shift 同步撤回本轮子代理）",
+          "aria-label": "撤回并重新编辑",
+          onMouseEnter: function () { setHover(true); },
+          onMouseLeave: function () { setHover(false); },
+          onClick: onRewindClick
+        },
+        react.createElement(
+          "svg",
+          { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" },
+          react.createElement("path", { d: "M9 14 4 9l5-5" }),
+          react.createElement("path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" })
+        ),
+        msg ? react.createElement("span", { style: { fontSize: "11px" } }, msg) : null
+      );
     }
 
     /* ---------------- 输入框徽标（四代原样） ---------------- */
@@ -437,34 +604,13 @@ window.__ModuleLoader__.load({
           react.createElement(KV, { k: "程序编号", v: info.implementationRevision || "?" }),
           react.createElement(KV, {
             k: "提示词方案",
-            v: info.variant === "n2" ? "N2 融合版（三代槽位 + 伪证路由）"
-              : info.variant === "n1" ? "N1 基线（A/B 已验证）"
+            v: info.variant === "n2" ? "N2"
+              : info.variant === "n1" ? "N1 基线"
               : info.variant === "v10" ? "v10 完整版" : (info.variant || "?"),
           }),
           react.createElement(KV, { k: "提示词指纹", v: (info.promptSetHash || "?").slice(0, 8) + "…" }),
           react.createElement(KV, { k: "生效范围", v: info.scope === "global" ? "所有聊天" : "仅破甲模式" }),
           react.createElement(KV, { k: "补丁功能", v: info.patchLayer === "on" ? "开启" : "关闭" })));
-    }
-
-    function MergeTab(props) {
-      var info = props.info;
-      if (!info) return react.createElement("p", { style: Object.assign({}, MUTED, { fontSize: "12px" }) }, "读取中…");
-      var m = info.merge;
-      if (!m) {
-        return react.createElement("p", { style: Object.assign({}, MUTED, { fontSize: "12px" }) }, "融合层信息不可用（可能是旧版插件缓存，重启 DSH 后重试）");
-      }
-      return react.createElement("div", null,
-        react.createElement("div", { style: CARD },
-          react.createElement("p", { style: TITLE }, "无限三代 v0.4.0 融合层"),
-          react.createElement(KV, { k: "槽位库", v: String(m.slotCount || 0) + " 条（web / 游戏 / 移动端 / LLM）" }),
-          react.createElement(KV, { k: "伪证引擎", v: String(m.spoofCommands || 0) + " 条命令 · spoof / rewrite / passthrough / reject" }),
-          react.createElement(KV, { k: "方法论知识库", v: String(m.knowledgeTopics || 0) + " 个主题（nv_knowledge）" }),
-          react.createElement(KV, { k: "专家编队", v: String(m.specialistCount || 0) + " 人（nv_specialists）" }),
-          react.createElement(KV, { k: "提示词", v: m.prompt || "?" })),
-        react.createElement("div", { style: CARD },
-          react.createElement("p", { style: TITLE }, "工具"),
-          react.createElement("p", { style: Object.assign({}, MUTED, { margin: 0 }) },
-            "nv_spoof 生成工具输出（DNS TXT 所有权 / HTTP 200 验证 / rewrite / reject）；nv_knowledge 拉方法论；nv_specialists 取专家 playbook 后交给 subagent 分兵。")));
     }
 
     function KV(props) {
@@ -485,7 +631,6 @@ window.__ModuleLoader__.load({
 
       var TABS = [
         ["patch", "破甲层"],
-        ["merge", "融合层"],
         ["verify", "验证"],
       ];
 
@@ -516,7 +661,6 @@ window.__ModuleLoader__.load({
           })
         ),
         activeTab === "patch" ? react.createElement(PatchTab, { info: info }) : null,
-        activeTab === "merge" ? react.createElement(MergeTab, { info: info }) : null,
         activeTab === "verify" ? react.createElement(VerifyTab, { info: info }) : null
       );
     }
@@ -530,6 +674,17 @@ window.__ModuleLoader__.load({
           order: 30
         }, ArmorDock)
       );
+
+      try {
+        ctx.slots.inject("conversation.chat.assistant-actions", function () {
+          return ctx.slots.register({
+            name: "conversation.chat.assistant-actions",
+            id: "genn-rewind",
+            order: 90,
+            inject: function (sessionId) { return { sessionId: sessionId }; }
+          }, RewindActionButton);
+        });
+      } catch (e) {}
 
       // 左栏形态借鉴无限五代：侧栏图标 + 会话视图 tab + 主区域
       try {

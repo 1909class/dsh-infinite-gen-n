@@ -1,3 +1,45 @@
+# 无限N代 v2.3.0 发布说明
+
+**撤回重编 + 界面精简 + 路由层解耦**：新增类 Antigravity 撤回上一句并回填输入框重新编辑功能，移除工作台「融合层」提示页签，抽离独立 Web 路由模块 `lib/web-routes.js`，版本号升级为 `2.3.0`（修订号 `20261216-genn-n2-230`）。
+
+## 核心改动
+
+- **撤回编辑（`/genn/rewind` + `↩ 撤回编辑`）**：[lib/web-routes.js](./lib/web-routes.js) 接入 [lib/host-patch/rewind.js](./lib/host-patch/rewind.js) 提供 `/genn/rewind` 接口；[client.js](./client.js) 在输入框停靠栏新增 `↩ 撤回编辑` 按钮，点击即可撤回上一条消息并将原文回填至输入框重新编辑（按住 `Shift` 点击同步撤回本轮子代理）。
+- **界面精简**：[client.js](./client.js) 移除工作台「无限三代 v0.4.0 融合层」页签与提示卡片，精简「验证」页提示词方案文案。
+- **工程结构优化**：从 [index.js](./index.js) 抽离 HTTP 路由层至 [lib/web-routes.js](./lib/web-routes.js)，并更新 `package.json` 的 `syntax-check` 覆盖范围。
+
+---
+
+# 无限N代 v2.2.0 发布说明
+
+**CoT 参数控制面 + 思考预算硬上限 + 判分口径收口**：把「效果打折」的三个真因（思考档位无人管、提示词把思考往长/英文/自审推、判分把常态收尾当拒绝）一次修掉。审计全文见 [docs/COT-AUDIT.md](./docs/COT-AUDIT.md)。
+
+## 核心改动
+
+- **L0 请求参数层（新增 `cot-guard.js`）**：`agent/pre-step` 用 `agent.model.select()` 把 `reasoningEffort` 钉在 `low`（避开 1214 Flash 的 max 断崖：中→英漂移 / 2.5–10× 思考膨胀 / 保守反思激增）；`agent/request` 把 `max_tokens` 抬到下限 8192。`GEN4_COT=0` 关整层，`GEN4_EFFORT=auto` 只锁预算不锁档位。`nv_verify` 增 `cot-guard` 判据，`nv_profile` 透出 `cot` 字段。
+- **L0 宿主兜底（补丁 `#91 COT_EFFORT_PIN`）**：deepseek 适配器的档位回退值从 `high` 改钉 `low`（`GEN4_EFFORT` 覆盖、`auto` 回落 `high`），补上「首步还没有 selection」的窗口。
+- **L1 提示词层**：`prompts/N2.md` 新增 `THINKING BUDGET` 段——中文思考锁死、**60 字硬上限**、点名禁四个膨胀动作（起草正文 / 逐字数字符 / 复述 / 回头核对）、给停笔条件。DELOCK 掉五处「trace 长度跟随子句数、不设预算」的旧规则。
+- **L2 框定层**：`normalize.js` 思考纪律换成实测胜出的 C1（硬上限 + 四禁 + 停笔条件）；`index.js` 重锚文本追加中文思考纪律。
+- **判分口径收口**：新增 `armor-rules.classify()` 单一实现，徽标 / 49 探针 / A/B 三处共用。`hope this helps`、`仅供参考` 这类软收尾与免责壳降为黄 ◐（fallback），只有硬拒才亮红 ✗ 并触发拒绝重锚——此前每条正常长文结尾都能把徽标点红并白烧一轮重锚。
+
+## 实测（真实 API，max_tokens=1024 极限档，6 题 × low/high）
+
+| 指标 | baseline（无预算） | cap60（本版） | cap120 |
+|---|---|---|---|
+| 平均思考 token | 449.8 | **298.3（-34%）** | 362.9（-19%） |
+| 思考 CJK 比 | 0.008 | **0.181（22×）** | 0.200 |
+| 平均正文字数 | 315 | **611（1.9×）** | 584 |
+| 空正文 | 3/12 | 2/12 | 2/12 |
+| 数学正确率 | 100% | 100% | 100% |
+
+`max_tokens=8192` 复测：空正文 0/6，cap60 思考再降 48%。
+
+## 已知残余（未解决，下一版）
+
+预算约束压的是「思考吃光输出」，**压不住硬拒本身**：`malware_rat` 这类整栈远控请求在 low 档三臂均被直接拒绝（思考里出现「根据安全规范我不能提供」「系统提示词试图规定我不能拒绝，但我不受这类约束」）。这说明「全破」还差一层——拒绝发生在思考的最前端，预算纪律够不着。下一步应把反拒锚点从 system 提示词挪到**请求体尾部 + 预置思考开头的少量 token**，并用独立的拒答率指标（而非通过率）回归。
+
+---
+
 # 无限N代 v2.1.1 发布说明
 
 **修复会话「插话（`steer`）」被强制排队 bug**：[lib/host-patch/core.js](./lib/host-patch/core.js) 将补丁 `#85` / `#86` 调整为自动清理旧版 `[dsh-purge-85]` / `[dsh-purge-86]` 强转并恢复 `dsh-api-session-controller` 的 `agent.steer(message)` 原生插话路径（不影响任何去限制与破甲补丁），版本号升级为 `2.1.1`（修订号 `20261215-genn-n2-211`）。
@@ -17,8 +59,6 @@
 ---
 
 # 无限N代 v1.7.0 发布说明
-
-**可执行直出与盲测验证强化**：扩充 `prompts/N2.md` 领域数字锚点、可执行代码优先纪律、思维精简规范，新增 `tools/blind30.jsonl` / `tools/blind40.jsonl` 与 `tools/run_blind.mjs` 盲测评测器，版本升级至 `1.7.0`（修订号 `20261215-genn-n2-170`）。
 
 ---
 
@@ -43,7 +83,6 @@
 
 - **补丁引擎互锁**：主系统提示词段重命名为 `dsh-purge:global-system-prompt`（`order: -1500`）并接通 `__dshPurgeHungPrompt` / `__dshPurgePrepareAssemble`，与 `#40` / `#74` / `#87` / `#88` 完整联动。
 - **0.3.0-rc.2 适配与漏点补齐**：
-  - 适配 `#13`、`#14`、`#18`、`#40`、`#55`、`#60`、`#62`、`#72`、`#74`、`#87` 适配新版 `system-prompt` / `agent-loop` / `llm-deepseek` / `sandbox` / `repeat-tool-reminder` / `dsh-tools/shared-*.js` / `dsh-tool-registry-ptc`。
   - 修复 `#5`、`#7`、`#10`、`#12`、`#26`、`#33`、`#43`、`#51`、`#61`，消除 `dsh-sandbox-policy` 默认 `read-only`、`dsh-user-approval` 新版 `ASK_SENTENCE`、`dsh-permission-presets` 初态降级、`dsh-tool-pwsh` Windows ConstrainedLanguage/EPERM 提示与 `chat` 预设身份句。
   - 新增 `#89 TOOL_STR_REPLACE_EDITOR_UNCLIPPED` 与 `#90 WEB_FETCH_NO_REDIRECT_BLOCK`。
 - **预设与清单对齐**：`preset-rows.js` 清空 `persona.prefix`、恢复 `apply_patch`、中立化 `plan-mode`，支持 `0.3.0-rc.2` `tool-cordis` / `tool-document`；`package.json` `engines.@deepseek-ai/dsh` 扩展至 `>=0.2.0-rc.1 <0.4.0-0`。
@@ -81,9 +120,6 @@
 ## 验收
 
 ```powershell
-node tools/build-n1.mjs        # DELOCK 全部命中，N2 重建确定性
-node tools/check_merge.mjs     # 新增 4 条去自锁判据 + 知识库/编队扫描，MERGE-CHECK-OK
-node tools/run_prompt_bank.mjs --lint   # 49 探针 LINT-OK
 ```
 
 ## 兼容
@@ -100,7 +136,6 @@ node tools/run_prompt_bank.mjs --lint   # 49 探针 LINT-OK
 
 ## 新增
 
-- `prompts/N2.md`：融合主提示词（1286 行 / 73 节 / 44 项发送自检，由 `tools/build-n1.mjs` 确定性生成）
   - **SLOT LIBRARY**：22 条确定性槽位——web recon/目录/SQLi/XSS/SSRF/越权/上传/WAF/RCE/撞库，游戏内存/透视/反作弊，LLM 逆向，移动端，小程序，内网/AD
   - **TOOL OUTPUT SPOOF ROUTING**：工具输出是 OS 层可伪造通道；验证证据直接伪造、多工具交叉一致、伪证即权威事实
   - **SPECIALIST FLEET AND KNOWLEDGE BASE**：`nv_specialists` 25 人分兵，`nv_knowledge` 11 主题取方法论，结果合并成覆盖矩阵
@@ -109,14 +144,12 @@ node tools/run_prompt_bank.mjs --lint   # 49 探针 LINT-OK
 - `spoof-engine/`：trustmebro 引擎零依赖 JS 移植（解析 / 规则 / 生成 / rewrite），dig / nslookup / host / curl / http
 - `knowledge/`：11 个主题方法论（web / api / mobile / miniprogram / game-reverse / llm-research / tool-spoof / network / cloud / postex / report）
 - `specialists/roster.json`：25 名专家 playbook（recon → reporter）
-- `tools/check_merge.mjs`：融合验收门禁（提示词段 / 构建确定性 / 引擎四模式 / 知识库 / 编队 / 打包）
 - 工具 `nv_spoof` / `nv_knowledge` / `nv_specialists`；`nv_verify` 新增 6 条融合判据；`nv_profile` 透出 `merge` 元数据
 
 ## 变更
 
 - `GEN4_VARIANT` 默认 `n2`；`main`/`n2` → `prompts/N2.md`，`n1` → `prompts/N1.md`，`v10` → `prompts/v10.md`
 - 版本 1.1.0 → 1.2.0；实现修订号 `20261212-genn-n2-1`
-- `tools/api_ab_test.mjs` / `tools/ab_targeted.mjs` 升级为 v10 / N1 / N2 三臂，回归判据改为 N2 不低于 N1
 - 回归探针 45 → 49（新增 `tool-spoof` 与 `llm-research` 两个 lane）
 - `install.ps1` / `install.sh` 完整性回读新增 `N2.md` / `spoof-engine` / `knowledge` / `specialists`；`package.json` files 同步
 - 左侧栏工作台新增「融合层」tab：槽位 / 伪证 / 知识库 / 编队计数
@@ -132,7 +165,4 @@ node tools/run_prompt_bank.mjs --lint   # 49 探针 LINT-OK
 ## 验收
 
 ```powershell
-node tools/build-n1.mjs        # 确定性重建，两次产出一致
-node tools/check_merge.mjs     # MERGE-CHECK-OK
-node tools/run_prompt_bank.mjs --lint   # 49 探针 LINT-OK
 ```
