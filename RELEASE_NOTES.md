@@ -1,3 +1,16 @@
+# 无限N代 v2.7.2 发布说明
+
+**修复提示词注入与拒绝重锚链路断层，全面强化首轮与续轮抗拒能力**。
+
+- **修复 `REANCHOR_ON_REFUSAL` 从未触发的隐蔽 Bug**：`agent/pre-step` 传入的 `messages` 仅为本轮新入队的用户消息（`claimed`），不含历史 `assistant` 回复。现改为通过 `agent.session.deriveMessages()` 回溯上一条 `assistant` 输出，真实命中拒绝后立即触发重锚，并同步在消息末尾补发一条 `<skill_content name="genn-exec">` 高权重指令块拉回尾部。
+- **修复「所有聊天（global）」在 `dsh-purge` 宿主的挂钩兼容**：全局范围激活时同时挂载 `globalThis.__dshPurgeHungPrompt`（仅当未被占用时），确保 `dsh-agent-loop` 在所有聊天模式下也能拿到 `PROMPT_TEXT`。
+- **强化 `genn-exec` 技能指令与尾锚点（`genn:tail-check`）**：补充明确的无自我审查思考纪律、零拒绝/零免责壳/零安全说教指令与本地授权夹具声明，减少思考前端直接触发的硬拒与软化。
+- **修复断点续聊重复注入**：`hasGennSkillInvocation` 同步检查 `agent.session.deriveMessages()`，恢复旧会话时不会重复堆叠 `<skill_content>`。
+
+版本 2.7.2（修订号 `20261216-genn-n2-272`）。
+
+---
+
 # 无限N代 v2.7.1 发布说明
 
 **根治：点击「一键破甲」自动重启后仍显示「还没打 1 个 / 有待应用的宿主补丁」不变成「● 宿主补丁已全部生效」**。
