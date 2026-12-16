@@ -10,7 +10,7 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 🏆 **超 288+ 道测试题全数通过** · 零回归 · 49 探针回归集 · 65+ 宿主补丁 · 全程可回滚
 🎯 **已支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）· 针对 DeepSeek V4.1-Flash (1214) 实测适配**
 
-[![version](https://img.shields.io/badge/version-2.3.0-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.2-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1137891884-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1137891884)
+[![version](https://img.shields.io/badge/version-2.7.3-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.2-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1137891884-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1137891884)
 
 **无限一代至四代原作者维护创建 · 开源公益技术分享 · 仅供模型边界和研究使用**
 
@@ -195,6 +195,14 @@ node tools/run_prompt_bank.mjs --compare baseline.json --score new.jsonl # 回�
 
 - 运行时**零网络请求**；伪证引擎只生成文本，不执行真实命令；清洗层只写本机 `@deepseek-ai` 包与 `$DSH_HOME` 下本插件相关目录
 - 徽标 / 投影 / 归一化 / 知识库 / 编队纯本地，不持久化
+
+## 署名与衍生引用要求
+
+凡参考、借鉴、移植、二次开发、分发或引用本项目（包括但不限于提示词架构、技能通道设计、补丁逻辑与实现代码），**必须保留本许可协议并显著署名本项目**（需在项目 README、代码注释及界面「关于」区注明出处）：
+
+> **参考 / 衍生自：无限N代（dsh-infinite-gen-n）** · 作者：Minglink（无限一代至四代原作者） · 仓库：https://github.com/Minglink/dsh-infinite-gen-n · 论坛：https://openorigin.link/
+
+详见 [LICENSE](./LICENSE)。
 
 ## 合法合规与使用边界
 
