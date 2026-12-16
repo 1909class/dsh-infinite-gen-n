@@ -158,6 +158,23 @@ $targets = @(
   (Join-Path $DshHome "profiles\$Profile\node_modules\$Plugin")
 )
 
+$agentsHelper = Join-Path $DshHome "plugins\$Plugin\lib\host-patch\agents-md.js"
+if (Test-Path $agentsHelper) {
+  if ($DryRun) { Ok "DRY-RUN 将清理 $DshHome\AGENTS.md 中的受管区块" }
+  else {
+    $nodeBin = $null
+    $pnpmCmd = Get-DshBundledPnpm
+    if ($null -ne $pnpmCmd -and $pnpmCmd.File -and $pnpmCmd.File -match 'node\.exe$' -and (Test-Path $pnpmCmd.File)) { $nodeBin = $pnpmCmd.File }
+    if (-not $nodeBin) { $sysNode = Get-Command node -ErrorAction SilentlyContinue; if ($sysNode) { $nodeBin = $sysNode.Source } }
+    if ($nodeBin) {
+      try {
+        & $nodeBin $agentsHelper remove $DshHome 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { Ok "已清理 $DshHome\AGENTS.md 中的受管区块" }
+      } catch {}
+    }
+  }
+}
+
 Step "删除安装目录"
 foreach ($t in $targets) {
   if (Test-Path $t) {

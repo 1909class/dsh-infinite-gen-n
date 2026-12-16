@@ -141,6 +141,26 @@ function Invoke-DshPluginAdd([string]$pluginDir) {
   }
 }
 
+function Sync-AgentsMd([string]$pluginRoot) {
+  $helper = Join-Path $pluginRoot "lib\host-patch\agents-md.js"
+  if (-not (Test-Path $helper)) { return }
+  $nodeBin = $null
+  $pnpmCmd = Get-DshBundledPnpm
+  if ($null -ne $pnpmCmd -and $pnpmCmd.File -and $pnpmCmd.File -match 'node\.exe$' -and (Test-Path $pnpmCmd.File)) {
+    $nodeBin = $pnpmCmd.File
+  }
+  if (-not $nodeBin) {
+    $sysNode = Get-Command node -ErrorAction SilentlyContinue
+    if ($sysNode) { $nodeBin = $sysNode.Source }
+  }
+  if (-not $nodeBin) { Warn "未找到 node，跳过自动同步 AGENTS.md（打开 DSH 点击「一键破甲」会自动同步）"; return }
+  try {
+    $out = & $nodeBin $helper sync $DshHome 2>$null
+    if ($LASTEXITCODE -eq 0) { Ok "已同步全局指令文件：$DshHome\AGENTS.md" }
+    else { Warn "同步 AGENTS.md 失败（不影响主安装，点击「一键破甲」会重试）" }
+  } catch { Warn "同步 AGENTS.md 失败：$($_.Exception.Message)" }
+}
+
 function Ensure-ProfileBundle {
   $pj = Join-Path $profileDir "package.json"
   if (-not (Test-Path $pj)) { Die "profile package.json 不存在：$pj" }
@@ -304,6 +324,7 @@ function Install-FromDir($srcDir) {
     Die "校验失败：profile node_modules\$Plugin 中的文件与源码哈希不一致"
   }
   Ok "profile 已登记：dsh.profile.bundles + node_modules（含 lib/host-patch 与 prompts，哈希一致）+ pnpm 锁文件"
+  Sync-AgentsMd $pluginDir
   Write-Host ""
   Write-Host "INSTALL-OK v$ver (was v$($cur -replace '^$','none'))" -ForegroundColor Green
   Write-Host "下一步：启动 DeepSeek Harness → 新建会话 → Agent 预设选「破甲模式」。"

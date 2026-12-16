@@ -113,6 +113,16 @@ TARGETS=(
   "$DSH_HOME/profiles/$PROFILE/node_modules/$PLUGIN"
 )
 
+if [ -f "$DSH_HOME/plugins/$PLUGIN/lib/host-patch/agents-md.js" ]; then
+  if [ "$DRY_RUN" = "1" ]; then
+    ok "DRY-RUN 将清理 $DSH_HOME/AGENTS.md 中的受管区块"
+  elif command -v node >/dev/null 2>&1; then
+    if node "$DSH_HOME/plugins/$PLUGIN/lib/host-patch/agents-md.js" remove "$DSH_HOME" >/dev/null 2>&1; then
+      ok "已清理 $DSH_HOME/AGENTS.md 中的受管区块"
+    fi
+  fi
+fi
+
 say "删除安装目录"
 for t in "${TARGETS[@]}"; do
   if [ -e "$t" ]; then

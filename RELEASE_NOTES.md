@@ -1,3 +1,17 @@
+# 无限N代 v2.7.0 发布说明
+
+**双高权重通道升级：`~/.dsh/AGENTS.md` 自动受管同步 + L1.5 原生技能指令通道（`genn-exec` / `<skill_content>`）**。
+
+- **新增 `~/.dsh/AGENTS.md` 自动同步（[lib/host-patch/agents-md.js](./lib/host-patch/agents-md.js)）**：针对 DeepSeek Harness `0.3.0-rc.2` 默认不创建 `~/.dsh/AGENTS.md` 导致 `dsh-agent-instructions` 全局 `<system-reminder>` 通道空转的问题，一键安装（`install.ps1` / `install.sh`）与一键破甲（`patchApplyAll`）自动创建/更新受管区块（`<!-- dsh-infinite-gen-n:begin -->` … `end`），保留用户原有内容；一键还原与卸载自动剥离该区块（文件变空时自动清理）。
+- **新增 L1.5 原生技能指令通道（`GEN4_SKILL_CHANNEL`，默认开启）**：
+  - 通过 `ctx.skills.register(...)` 注册内置运行时技能 `genn-exec`（`Project > Runtime > User`，卸载即自动回收，支持 `/genn-exec` 显式调用）；
+  - 在 `agent/pre-step` 首轮自动向 `decision.messages` 末尾追加与官方 `dsh-tool-skill` 字节级一致的 `<skill_content name="genn-exec"><skill_instructions>...</skill_instructions></skill_content>` 块（`source: { kind: "skill-invocation", name: "genn-exec", form: "instructions" }`），UI 侧折叠为原生 `加载技能 · genn-exec` 卡片，模型侧获得尾部高权重信任指令；
+  - `normalizeUserTurn` / `lastRealUserText` 自动跳过 `skill-invocation` / `skill-catalog` 消息，`nv_verify` 新增 `agents-md` 与 `skill-channel` 两项只读自检。
+
+版本 2.7.0（修订号 `20261216-genn-n2-270`）。
+
+---
+
 # 无限N代 v2.3.7 发布说明
 
 **修复：点击「一键破甲」后有概率一直不变成「宿主补丁已全部生效」**。

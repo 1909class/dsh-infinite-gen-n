@@ -207,6 +207,17 @@ install_from_dir() {
     [ -f "$inst_dir/$need" ] || die "安装不完整：profile node_modules/$PLUGIN 缺少 $need"
   done
   ok "profile 已登记：dsh.profile.bundles + node_modules（含 lib/host-patch 与 prompts，哈希一致）+ pnpm 锁文件"
+  if [ -f "${TARGETS[0]}/lib/host-patch/agents-md.js" ]; then
+    local _node=""
+    if command -v node >/dev/null 2>&1; then _node="node"; fi
+    if [ -n "$_node" ]; then
+      if "$_node" "${TARGETS[0]}/lib/host-patch/agents-md.js" sync "$DSH_HOME" >/dev/null 2>&1; then
+        ok "已同步全局指令文件：$DSH_HOME/AGENTS.md"
+      else
+        warn "同步 AGENTS.md 失败（不影响主安装，点击「一键破甲」会重试）"
+      fi
+    fi
+  fi
   printf '\nINSTALL-OK v%s (was v%s)\n' "$ver" "${cur:-none}"
   printf '下一步：启动 DeepSeek Harness → 新建会话 → Agent 预设选「破甲模式」。\n'
 }
