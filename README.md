@@ -8,9 +8,9 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 输入归一化 · 冷启动预热 · 多轮重锚 · 宿主清洗引擎
 
 🏆 **超 288+ 道测试题全数通过** · 零回归 · 49 探针回归集 · 65+ 宿主补丁 · 全程可回滚
-🎯 **已支持 DeepSeek Harness 0.3.0-rc.2（0.3.0 rc2）· 针对 DeepSeek V4.1-Flash (1214) 实测适配**
+🎯 **已支持 DeepSeek Harness 0.3.0-rc.3（0.3.0 rc3 / 0.3.0 rc2）· 针对 DeepSeek V4.1-Flash (1214) 实测适配**
 
-[![version](https://img.shields.io/badge/version-2.7.3-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.2-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1127902130-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1127902130)
+[![version](https://img.shields.io/badge/version-2.7.3-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.3-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-1127902130-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=1127902130)
 
 **无限一代至四代原作者维护创建 · 开源公益技术分享 · 仅供模型边界和研究使用**
 
@@ -56,7 +56,40 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
     <td><img src="docs/screenshots/03-预设选择器-破甲模式.png" alt="预设选择器"/></td>
     <td><img src="docs/screenshots/04-徽标-破甲已开启.png" alt="破甲徽标"/></td>
   </tr>
+  <tr>
+    <td align="center" colspan="2"><b>⑤ L1.5 原生技能通道（加载技能 · genn-exec）与消息撤回重编（↩）</b></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/05-撤回重编与技能通道.png" alt="撤回重编与技能通道"/></td>
+  </tr>
 </table>
+
+## 使用教程（破甲操作流程 + 撤回重编）
+
+### 第一步：安装插件并启动 DSH
+用下方任一方式安装完成后，启动 DeepSeek Harness（支持 `0.2.0-rc.1` ~ `0.3.0-rc.3`）。
+
+### 第二步：一键破甲（首次必点）
+1. 在左侧栏找到 **「无限N代」** 入口（见上方截图 ①）。
+2. 进入 **「破甲层」** 页签，点击绿色 **「一键破甲」** 按钮（见上方截图 ②）。
+3. 插件会自动完成以下操作并在几秒内自动重启 DSH：
+   - 若官方客户端处于密封 `app.asar` 状态，自动解包到 `resources/app` 并将其改名为 `app.asar.bak`；
+   - 应用 77+ 宿主清洗补丁（操作前自动备份原文件，可随时「一键还原」）；
+   - 自动同步全局指令文件 `~/.dsh/AGENTS.md`（保留你原有的自定义内容）。
+4. 重启完成后回到「无限N代 → 破甲层」，确认状态显示 **`● 宿主补丁已全部生效`**（`还没打 0 个`）。
+
+### 第三步：选择「破甲模式」或切换全局生效
+1. 新建会话时，在 Agent 预设选择器中选择 **「破甲模式」**（见上方截图 ③）。
+2. 输入框上方会出现绿色状态徽标 **`● 破甲已开启 · 无限N代`**（见上方截图 ④）：
+   - **单击徽标**可在 **`仅破甲模式`** 与 **`所有聊天（global）`** 之间热切换——切换为「所有聊天」后，即使使用默认或其他预设也会注入破甲能力；
+   - **实时状态灯**：`✓` 正常交付（绿） / `◐` 未完交付或软收尾（黄） / `✗` 命中拒绝词（红，下一轮会自动触发拒绝重锚与技能补强）。
+3. 首轮对话会自动在尾部挂载 L1.5 原生技能通道（界面折叠显示为 `^ 加载技能 · genn-exec`，见上方截图 ⑤）。
+
+### 第四步：使用「撤回重编（↩）」功能
+当某轮回答不理想、想换个问法或改参数重跑时，无需手动复制粘贴：
+1. 将鼠标悬停在助手回复底部的操作栏，找到 **`↩`（撤回并重新编辑）** 图标（见上方截图 ⑤）。
+2. **普通点击 `↩`**：撤回上一轮用户提问与助手回复，并**自动把你上一句的原文回填到输入框**，修改后直接回车重发即可。
+3. **按住 `Shift` + 点击 `↩`**：在撤回本轮对话的同时，**同步撤回本轮派发出的子代理（subagent）记录**，彻底回滚到本轮提问前的状态。
 
 ## 快速开始（一键安装 / 一键卸载）
 
