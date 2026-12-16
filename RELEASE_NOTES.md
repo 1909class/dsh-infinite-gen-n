@@ -1,3 +1,13 @@
+# 无限N代 v2.7.3 发布说明
+
+**修复首次密封安装点击「一键破甲」后 `app.asar` 未被改名为 `app.asar.bak` 导致破甲失效的问题**。
+
+- **Windows 官方端重启统一走 PowerShell 换包路径（[lib/host-patch/desktop.js](./lib/host-patch/desktop.js)）**：在 Electron 44（`ELECTRON_RUN_AS_NODE=1`）环境下，直接以 `detached: true` 拉起 `wscript.exe` 会出现静默空退出，导致旧版 WScript 重启分支看似触发了重启、实则既未清场也未把 `app.asar` 改名为 `app.asar.bak`。现统一改走经独立 `node.exe`（或 `cmd.exe /c start` 兜底）转发的 `ASAR_SWAP_PS1`，并确保 `$WaitPid` 无条件被清理、记录 `Move-Item` 失败原因，100% 完成 `app.asar` → `app.asar.bak` 切换后再拉起客户端。
+
+版本 2.7.3（修订号 `20261216-genn-n2-273`）。
+
+---
+
 # 无限N代 v2.7.2 发布说明
 
 **修复提示词注入与拒绝重锚链路断层，全面强化首轮与续轮抗拒能力**。
