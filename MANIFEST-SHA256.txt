@@ -1,15 +1,15 @@
-# dsh-infinite-gen-n v2.3.5 - per-file SHA256 manifest
+# dsh-infinite-gen-n v2.3.6 - per-file SHA256 manifest
 # format: <sha256>  <size-bytes>  <relative-path>
 799b921bd418c8723003a0e41e0ec34e26938745f05ce22c8a3efb077823a1d8  1561  LICENSE
-76fb781613cb02d6de543271712e367ef34f7d5f08c233edfbaf8f5846a88eef  14062  README.md
-0637df1993d3dde387d567ad1bcbc64e829eda3bbc380a0e6ba5c57527eb724f  15408  RELEASE_NOTES.md
+8bacf9f9925911e7f3c19af273abf4ae7636ddae10e57e6ffda5511cc7709fa1  17744  README.md
+c658cad2cae450eef5410dffbe9ade731b2bf3b3c09c06da57cfc8e6686f1d90  15619  RELEASE_NOTES.md
 b3d5b6ebf178314f20b9fd4f3bb1d00deada1eaa3aa36ea909594e2bcaa16db6  1158  SECURITY.md
 2f8b6620cb2260b28e24cf1375cb2c36d3d902252fad3f4dbdf1802bf0c79ff2  7904  armor-rules.js
 11a980f65108a22394c915eb8fc1dcf423977df1809a96a40829a8bf6e781ece  29897  client.js
 02cb000119f8cd551c0bb154addd45a39db040580452f81266b8ec03a2408e62  66  cordis.patch.yml
 ac65467a543867cdb73a852cd6eaaa89e3a51c1d1f9e9618e482bf62aced1eda  6253  cot-guard.js
 c312df9b846e6dca81992cfe6382e9664141c50da99cc972857dc46f44a0b911  5211  dump.js
-b258bea26fad2e89f003bcf152a1c8bb81ac5313b0d5d20e7f6decc7beff289c  74287  index.js
+f4b80563f49971c1c2a7c6d35f4774b5dd3aabb9216d15cd1b051820e71e2b5c  74287  index.js
 24a0113e0cb6b6daa3a0a8bd91d934b5724ebcd8974463feb3aacd65fa4ccc14  18119  install.ps1
 125fdbd97db30b0dcf4e8457bc7ed66ca6d14fe2d93f1c33442a6a976d045ba3  11116  install.sh
 d33f3f3caf8c66ec82aaf147efe7560a6d29c184c7c946d25824f8557661f6a4  1981  knowledge/api-testing.md
