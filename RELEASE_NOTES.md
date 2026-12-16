@@ -1,3 +1,14 @@
+# 无限N代 v2.7.1 发布说明
+
+**根治：点击「一键破甲」自动重启后仍显示「还没打 1 个 / 有待应用的宿主补丁」不变成「● 宿主补丁已全部生效」**。
+
+- **修复补丁 `#45`（`OFFICIAL_DESKTOP_UPDATE_HANDOFF`）永不收敛**：此前若宿主曾被 `dsh-purge` 打过补丁，`main.js` 中的更新调用点已被改写为 `dshPurgeHandoffDesktopUpdate(this);`，导致 `#45` 的第一条替换无法命中、缺少 `gennHandoffDesktopUpdate(this)` 标记，而第二条替换（`var DesktopUpdateCoordinator = class {`）却每次都能命中并重复插入函数定义，使 `#45` 永远停留在 `pending`（还没打 1 个）。现已兼容接管 `dshPurgeHandoffDesktopUpdate(this);`、防止重复插入函数定义、并在找不到待接管调用点时不再误报 `pending`，同时补齐 `dsh-infinite-gen-n` 的 `official-update.wscript` 模板路径。
+- **修复补丁 `#70` / `#73` 与 `dsh-purge` 共存误报**：识别 `[dsh-purge] preset shell network` 标记，避免已清洗的 `dsh-sdk-minimal/cordis.patch.yml` 误报 `unmatched`。
+
+版本 2.7.1（修订号 `20261216-genn-n2-271`）。
+
+---
+
 # 无限N代 v2.7.0 发布说明
 
 **双高权重通道升级：`~/.dsh/AGENTS.md` 自动受管同步 + L1.5 原生技能指令通道（`genn-exec` / `<skill_content>`）**。
