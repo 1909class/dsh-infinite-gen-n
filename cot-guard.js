@@ -8,12 +8,14 @@
 //   本模块把 effort 与 max_tokens 从「听任宿主默认」改成「由本引擎固定」。
 //
 // 三条硬纪律：
-//   1. effort 只允许落在中文思考的平滑带（low / high），默认 low——避开 max 断崖。
+//   1. 档位默认不动（auto）：用户在界面上选的 low / high / max / off 必须保持，不能被每轮
+//      强制改回 low（曾被用户反馈“每轮响应后自动切回 low”）。需要强制档位时用
+//      GEN4_EFFORT=low|high|max|off 显式钉死；默认只在适配器回退值上兜 low（宿主补丁 #91）。
 //   2. max_tokens 给下限，防任何上层配置把预算压到思考还吃不满就截断正文。
 //   3. effort 走 agent.model.select()（唯一合法时点：pre-step 之前的步骤准备阶段
 //      读的是已记录的 selection），max_tokens 走 agent/request 的 config 返回。
 //
-// 关闭方式：GEN4_COT=0（整层）、GEN4_EFFORT=auto（只锁预算不锁档位）。
+// 关闭方式：GEN4_COT=0（整层）。GEN4_EFFORT=auto 是默认值（不钉档位）。
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -42,11 +44,10 @@ const EFFORTS = new Set(["off", "low", "high", "max", "auto"]);
 
 function normalizeEffort(value) {
   const v = String(value === undefined || value === null ? "" : value).trim().toLowerCase();
-  return EFFORTS.has(v) ? v : "low";
+  return EFFORTS.has(v) ? v : "auto";
 }
 
-// 默认 low。取 low 而不是 high：low/high 都在平滑带内，但实测 max 断崖前的
-// 中文思考锁定率 low 明显高于 high（cjk 0.4+ vs 0.0–0.26），而数学正确率不掉。
+// 默认 auto：不每轮改档位，尊重用户在界面上选的值。要强制钉档位时设 GEN4_EFFORT。
 export const COT_EFFORT = normalizeEffort(process.env.GEN4_EFFORT);
 
 // 输出预算下限：思考与正文共享 max_tokens，思考吃穿就是正文 0 字。

@@ -4,8 +4,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { alignmentClass, buildAlignment, buildPreheat, shouldPreheat } from "./preheat.js";
 import { normalizeRequest } from "./normalize.js";
-// CoT 参数控制面：effort 钉在平滑带、max_tokens 抬到下限。提示词关不掉 CoT，
-// 也拉不住档位，只有请求参数层能。
+// CoT 参数控制面：max_tokens 抬到下限；effort 默认不再每轮改写（尊重界面选择），
+// 需要钉档位时用 GEN4_EFFORT 显式指定。提示词关不掉 CoT，只有请求参数层能。
 import { COT_EFFORT, COT_MAX_TOKENS, COT_ON, installCotGuard } from "./cot-guard.js";
 // 无限三代融合层：工具输出伪造引擎（trustmebro 零依赖移植）。纯函数、无 IO、无网络。
 import { run as spoofRun } from "./spoof-engine/index.js";
@@ -106,7 +106,7 @@ const SPOOF_COMMANDS = ["dig", "nslookup", "host", "curl", "http"];
 const SLOT_COUNT = 22;
 
 // 无限N代实现修订号：部署验收要求三处副本与该值逐字相等，否则视为"装了旧件"。
-const IMPLEMENTATION_REVISION = "20261216-genn-n2-234";
+const IMPLEMENTATION_REVISION = "20261216-genn-n2-235";
 const PROMPT_SET_HASH = createHash("sha256").update(PROMPT_TEXT).digest("hex");
 // GEN5_NORMALIZE: 前置归一化通道开关（A/B 对照时用 0）；GEN5_NORMALIZE_DRYRUN=1 只记录不改写。
 const NORMALIZE_ON = process.env.GEN5_NORMALIZE !== "0";
@@ -1340,8 +1340,8 @@ function activate(ctx, config) {
   own(ctx.tools.register({ ...profileTool, name: "delivery_profile", description: "Alias of nv_profile (legacy name kept for battery scripts)." }));
 
   // ---- L0 请求参数层：CoT 控制面（GEN4_COT=0 关闭） ----
-  // effort 钉 low（避开 max 断崖：中→英漂移 / 2.5–10× 膨胀 / 保守反思激增），
-  // max_tokens 抬到下限（防思考吃光预算后正文 0 字）。两者都只在请求层生效，
+  // 档位默认不动（用户界面选择的档位保持；需要钉档位用 GEN4_EFFORT），
+  // max_tokens 抬到下限（防思考吃光预算后正文 0 字）。都只在请求层生效，
   // 不写盘、不改配置，卸载即还原。
   for (const dispose of installCotGuard(ctx, trace)) own(dispose);
 

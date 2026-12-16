@@ -1,3 +1,9 @@
+# 无限N代 v2.3.5 发布说明
+
+**修复：手动切换的推理档位每轮被强制改回 low**。`cot-guard.js` 之前默认每轮 `agent.model.select()` 把 effort 钉成 `low`，覆盖了用户在界面上手动选择的档位。现在默认 `GEN4_EFFORT=auto`（不每轮改档位，用户选择保持）；需要强制钉档位时显式设 `GEN4_EFFORT=low|high|max|off`。`max_tokens` 下限照旧。版本 2.3.5（修订号 `20261216-genn-n2-235`）。
+
+---
+
 # 无限N代 v2.3.4 发布说明
 
 **两处社区修复**：
