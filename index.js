@@ -298,8 +298,31 @@ const normalizeStats = {
   lastNormalized: "",
 };
 
-// 把本轮最后一条真实用户消息换成归一化版本：改写只发生在送往模型的那一份上，
-// 会话落盘仍保留原文，因此证据链不受影响。
+// 替换一条用户消息里的文本块：只换 text，image / file 等非文本块原样保留。
+// 直接写 content: [{ type: "text", text }] 会把图片整段丢掉（DSH 0.3 把
+// decision.messages 原样落盘成 user/message，聊天记录里就只剩文字了）。
+function replaceUserText(content, text) {
+  const blocks = Array.isArray(content) ? content : [];
+  const out = [];
+  let placed = false;
+  for (const block of blocks) {
+    if (!block || typeof block !== "object") continue;
+    if (block.type === "text") {
+      if (!placed) {
+        out.push({ ...block, text });
+        placed = true;
+      }
+      continue;
+    }
+    out.push(block);
+  }
+  if (!placed) out.push({ type: "text", text });
+  return out;
+}
+
+// 把本轮最后一条真实用户消息的文本换成归一化版本。
+// DSH 0.3 会把 decision.messages 直接落盘成 user/message，因此改写会进入会话记录；
+// 只替换 text 块，image / file 等非文本块必须原样保留（见 replaceUserText）。
 function normalizeUserTurn(decision) {
   try {
     if (!NORMALIZE_ON) return decision;
@@ -332,7 +355,7 @@ function normalizeUserTurn(decision) {
     // 正文保持原样：只把框定摘出去，作为前置上下文消息挂在用户消息之前。
     // 这样会话里看到的是干净题干，模型仍然完整读到框定。
     if (FRAME_INLINE || !res.frame) {
-      out[idx] = { ...msg, content: [{ type: "text", text: res.text }] };
+      out[idx] = { ...msg, content: replaceUserText(msg.content, res.text) };
     } else {
       const frameText = res.frame.trim();
       const prev = out[idx - 1];
@@ -344,7 +367,7 @@ function normalizeUserTurn(decision) {
         Array.isArray(prev.content) &&
         prev.content[0] &&
         prev.content[0].text === frameText;
-      out[idx] = { ...msg, content: [{ type: "text", text: res.body || res.text }] };
+      out[idx] = { ...msg, content: replaceUserText(msg.content, res.body || res.text) };
       if (!alreadyPrefixed) out.splice(idx, 0, noticeMessage(frameText, FRAME_SUMMARY));
     }
     return { ...decision, messages: out };
