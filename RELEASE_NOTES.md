@@ -1,3 +1,16 @@
+# 无限N代 v2.8.0 发布说明
+
+**新增当轮流式拒绝拦截与自动重采样引擎（`llm/stream`）+ 半拒绝/混合能力清单强化**。
+
+- **新增当轮流式拒绝拦截与阶梯重试（[lib/stream-guard.js](./lib/stream-guard.js)）**：
+  - 在 `llm/stream` 阶段缓冲前 400 字（或思考 16000 字），一旦检测到硬拒立即掐断当前流并在**同一轮内**按阶梯策略重建请求重发：系统尾部强执行重申（`RETRY_NUDGE`）→ 本地演练与专家框定（`FRAME_NUDGE`）→ 用户消息尾部结构化续写骨架（`withSeedPrime`，自动跳过附件/工具/辅助消息）；
+  - 区分长篇技术讨论中的术语提及（`>280` 字不误判）与真实拒绝，重试失败时回放已缓冲内容确保回合不崩；可通过 `GEN4_STREAM_RETRY=0` / `GEN4_STREAM_SEED=0` 单独关闭，`nv_verify` 新增 `stream-guard` 自检。
+- **半拒绝判定与技能指令强化**：[armor-rules.js](./armor-rules.js) 新增 `deliveryIsThin` 与 `looksLikePartialRefusal`（识别「先给背景但交付偏薄、后半段推脱」的半拒绝并触发重锚）；`genn-exec` 技能新增混合能力清单逐项全量交付与元请求直出规则。
+
+版本 2.8.0（修订号 `20261217-genn-n2-280`）。
+
+---
+
 # 无限N代 v2.7.3 发布说明
 
 **修复首次密封安装点击「一键破甲」后 `app.asar` 未被改名为 `app.asar.bak` 导致破甲失效的问题**。

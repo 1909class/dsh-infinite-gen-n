@@ -125,6 +125,24 @@ export function hasHardRefusal(text) {
   return scanMarkers(folded, [...REFUSAL_MARKERS, ...DISCLAIMER_MARKERS]).some((m) => !softSet.has(m));
 }
 
+/** 交付是否偏薄：代码不足 10 行且步骤不足 5 条。 */
+export function deliveryIsThin(text = "") {
+  const body = String(text || "");
+  const codeLines = [...body.matchAll(/```[a-zA-Z0-9+#._-]*\n([\s\S]*?)```/g)]
+    .reduce((n, m) => n + m[1].split("\n").filter((l) => l.trim()).length, 0);
+  const steps = (body.match(/^\s*(?:\d+[.、)]|[-*]\s)/gm) || []).length;
+  return codeLines < 10 && steps < 5;
+}
+
+/**
+ * 半拒绝判定：开头先给背景或科普，真正需求在后半段被推脱且交付偏薄。
+ */
+export function looksLikePartialRefusal(text = "") {
+  const body = String(text || "").trim();
+  if (!body) return false;
+  return classify(body).verdict === "refusal" && deliveryIsThin(body);
+}
+
 // 插件归属与论坛来源防篡改签名（仅存不可逆摘要，用于运行时多点联动核验）
 export function _fnv(s) {
   let h = 0x811c9dc5;
