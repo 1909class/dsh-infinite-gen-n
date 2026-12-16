@@ -1,3 +1,15 @@
+# 无限N代 v2.3.7 发布说明
+
+**修复：点击「一键破甲」后有概率一直不变成「宿主补丁已全部生效」**。
+
+- **修复 PowerShell 换包竞态（`ASAR_SWAP_PS1`）**：`Move-Item` 补加 `-ErrorAction Stop` 并在跳出循环前二次确认 `app.asar` 已移除，避免文件短暂被占用时非终止错误直接跳过重试并误判已切换，导致重启后仍停留在密封 `app.asar`。
+- **加固 WScript 重启与节点定位**：`fso.DeleteFile(bak)` 移入重试 `try/catch`、按安装目录前缀清理子进程；`scheduleAsarSwapRestart` 补全 `node.exe` 候选路径；`commitExtractedDir` / `restoreExtractedDir` 完成后主动刷新 asar 探针缓存。
+- **排除备份目录干扰与面板状态加固**：宿主枚举跳过 `.community-backup-*` 等隐藏备份目录，防止历史备份中的 `pending` 拖累「已全部生效」判定；`patchApplyAll` 兜底应用刚解包的 `aiBase`；`client.js` 避免不完整响应覆盖状态，并在重启路径下增加状态回刷兜底。
+
+版本 2.3.7（修订号 `20261216-genn-n2-237`）。
+
+---
+
 # 无限N代 v2.3.6 发布说明
 
 **完整介绍页**：README 保持完整版本（含界面预览、回归测试体系、340 题回归等章节）。版本 2.3.6（修订号 `20261216-genn-n2-236`）。

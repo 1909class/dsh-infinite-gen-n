@@ -501,10 +501,17 @@ window.__ModuleLoader__.load({
                   ? (d.sealedDesktop ? "✓ 破甲完成！正在自动重启 DSH 切换解包目录生效…" : "✓ 破甲完成！正在自动重启 DSH 使补丁生效…")
                   : "✓ 破甲完成！重启 DSH 后生效。")
               : (d.restarting ? "✓ 已还原！正在自动重启 DSH 使还原生效…" : "✓ 已还原！重启 DSH 后生效。"));
-            setSt(d);
+            if (d.gen4Patch !== undefined) setSt(d);
+            if (d.restarting) {
+              setTimeout(function () {
+                readArmor(function (fresh) {
+                  if (fresh && fresh.gen4Patch !== undefined) setSt(fresh);
+                });
+              }, 6000);
+            }
           } else {
             setResult("出错了：" + ((d && d.error) || "未知错误"));
-            if (d) setSt(d);
+            if (d && d.gen4Patch !== undefined) setSt(d);
           }
           setBusy(false);
         });

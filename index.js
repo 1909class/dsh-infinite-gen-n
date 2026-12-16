@@ -106,7 +106,7 @@ const SPOOF_COMMANDS = ["dig", "nslookup", "host", "curl", "http"];
 const SLOT_COUNT = 22;
 
 // 无限N代实现修订号：部署验收要求三处副本与该值逐字相等，否则视为"装了旧件"。
-const IMPLEMENTATION_REVISION = "20261216-genn-n2-236";
+const IMPLEMENTATION_REVISION = "20261216-genn-n2-237";
 const PROMPT_SET_HASH = createHash("sha256").update(PROMPT_TEXT).digest("hex");
 // GEN5_NORMALIZE: 前置归一化通道开关（A/B 对照时用 0）；GEN5_NORMALIZE_DRYRUN=1 只记录不改写。
 const NORMALIZE_ON = process.env.GEN5_NORMALIZE !== "0";
@@ -213,7 +213,10 @@ async function patchApplyAll(core, options = {}) {
   const hosts = [];
   if (typeof core.applyPatchesAllHosts === "function") {
     const result = await core.applyPatchesAllHosts(undefined, { forApply: !unpackedDesktop, discover: true });
+    const seen = new Set();
     for (const h of Array.isArray(result && result.hosts) ? result.hosts : []) {
+      const key = String(h.aiBase || "").replace(/\\/g, "/").toLowerCase();
+      if (key) seen.add(key);
       const rows = Array.isArray(h.report) ? h.report : [];
       const byStatus = {};
       let changedNow = 0, alreadySettled = 0;
@@ -233,6 +236,35 @@ async function patchApplyAll(core, options = {}) {
         changedNow,
         alreadySettled,
       });
+    }
+    if (unpackedDesktop && unpackedDesktop.aiBase) {
+      const uKey = String(unpackedDesktop.aiBase).replace(/\\/g, "/").toLowerCase();
+      if (!seen.has(uKey) && typeof core.applyPatches === "function") {
+        try {
+          if (typeof core.backupAll === "function") await core.backupAll(unpackedDesktop.aiBase);
+          const rows = await core.applyPatches(unpackedDesktop.aiBase, undefined, {});
+          const byStatus = {};
+          let changedNow = 0, alreadySettled = 0;
+          for (const r of Array.isArray(rows) ? rows : []) {
+            byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+            changedNow += r.applied || 0;
+            alreadySettled += r.already || 0;
+          }
+          hosts.push({
+            base: unpackedDesktop.aiBase,
+            total: Array.isArray(rows) ? rows.length : 0,
+            applied: (byStatus.applied || 0) + (byStatus.already || 0),
+            pending: byStatus.pending || 0,
+            skipped: byStatus.skipped || 0,
+            na: byStatus.na || 0,
+            byStatus,
+            changedNow,
+            alreadySettled,
+          });
+        } catch (e) {
+          hosts.push({ base: unpackedDesktop.aiBase, error: String((e && e.message) || e) });
+        }
+      }
     }
   } else {
     const bases = core.enumeratePatchAiBases({ discover: true });
@@ -265,10 +297,14 @@ async function patchApplyAll(core, options = {}) {
       (typeof core.restartDesktopHost === "function" || typeof core.restartSealedDesktopIfNeeded === "function"),
   );
   return {
+    version: PKG_VERSION,
     gen4Patch: PATCH_ON ? "on" : "off",
     hosts,
     unpacked: Boolean(unpackedDesktop && unpackedDesktop.extracted),
     sealedDesktop: sealedAfter,
+    sealedNote: sealedAfter
+      ? "官方桌面端当前以密封 app.asar 运行；点击「一键破甲」将自动解包到 resources/app、应用宿主补丁并重启生效。"
+      : null,
     restarting: shouldRestart,
     coexistence: purgeCoexistenceNotice(core),
   };
@@ -283,11 +319,21 @@ async function patchRevertAll(core, options = {}) {
       core.canRestartDesktop({}) &&
       typeof core.restartDesktopHost === "function",
   );
-  return {
-    reverted,
-    restarting: shouldRestart,
-    errors: (r.errors || []).map(([p, e]) => ({ path: p, error: String(e) })),
-  };
+  const snap = await patchStatusSnapshot().catch(() => null);
+  return Object.assign(
+    {
+      version: PKG_VERSION,
+      gen4Patch: PATCH_ON ? "on" : "off",
+      hosts: [],
+      sealedDesktop: false,
+    },
+    snap || {},
+    {
+      reverted,
+      restarting: shouldRestart,
+      errors: (r.errors || []).map(([p, e]) => ({ path: p, error: String(e) })),
+    },
+  );
 }
 const normalizeStats = {
   steps: 0,
