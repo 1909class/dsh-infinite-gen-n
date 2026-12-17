@@ -404,7 +404,11 @@ if ($srcDir) {
 }
 
 # ---- 5. -LocalZip 离线包 / 远端 main.zip 一键拉取 ----
-$tmp = Join-Path $env:TEMP ("genn-install-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+# Windows 用户名含空格时 $env:TEMP 可能是 8.3 短路径（如 C:\Users\KITA~1\...），
+# PowerShell 7 下 Remove-Item -Recurse 对短路径容易报错；优先取完整长路径。
+$tempBase = [System.IO.Path]::GetTempPath()
+if (-not $tempBase) { $tempBase = $env:TEMP }
+$tmp = Join-Path $tempBase ("genn-install-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
   $zip = ""
@@ -432,5 +436,7 @@ try {
   if (-not $root) { Die "zip 结构异常：找不到含 package.json 的目录" }
   Install-FromDir $root.FullName
 } finally {
-  Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+  if ($tmp -and (Test-Path -LiteralPath $tmp)) {
+    Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  }
 }
