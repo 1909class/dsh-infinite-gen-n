@@ -327,7 +327,7 @@ window.__ModuleLoader__.load({
       }, [armor]);
 
       var global = scope === "global";
-      var visible = preset === "armor" || global;
+      var visible = preset === "armor" || preset === "armor-n2" || global;
       if (!visible) return null;
 
       var running = !!(armor && armor.running);
@@ -694,7 +694,7 @@ window.__ModuleLoader__.load({
       var stream = tel.stream || {};
       var turn = tel.turn || {};
       var dissolve = tel.dissolve || {};
-      var variantLabel = "N3 模式破甲";
+      var variantLabel = (info.variant === "n2" || info.variant === "main") ? "N2 破甲核（2.9.0 经典）" : "N3 模式破甲";
       var chipBtn = function (label, active, onClick) {
         return react.createElement("button", {
           type: "button",
@@ -712,9 +712,15 @@ window.__ModuleLoader__.load({
           }
         }, label);
       };
+      var switchVariant = function (v) {
+        writeSettings({ variant: v }, function (res) {
+          if (res && res.ok) setStatusMsg("✓ 已切换到 " + (v === "n2" ? "N2破甲模式" : "N3模式破甲") + "（下一轮自动生效）");
+          else setStatusMsg("× 切换失败: " + ((res && res.error) || "未知"));
+        });
+      };
       var switchScope = function (s) {
         writeSettings({ scope: s }, function (res) {
-          if (res && res.ok) setStatusMsg("✓ 生效范围已切换为 " + (s === "global" ? "所有聊天" : "仅 N3 模式破甲"));
+          if (res && res.ok) setStatusMsg("✓ 生效范围已切换为 " + (s === "global" ? "所有聊天" : "仅破甲模式"));
           else setStatusMsg("× 切换失败: " + ((res && res.error) || "未知"));
         });
       };
@@ -725,7 +731,7 @@ window.__ModuleLoader__.load({
           react.createElement(KV, { k: "程序编号", v: info.implementationRevision || "?" }),
           react.createElement(KV, { k: "当前策略", v: variantLabel }),
           react.createElement(KV, { k: "提示词指纹", v: (info.promptSetHash || "?").slice(0, 8) + "…" }),
-          react.createElement(KV, { k: "生效范围", v: info.scope === "global" ? "所有聊天" : "仅 N3 模式破甲" }),
+          react.createElement(KV, { k: "生效范围", v: info.scope === "global" ? "所有聊天" : "仅破甲模式" }),
           react.createElement(KV, { k: "补丁功能", v: info.patchLayer === "on" ? "开启" : "关闭" })),
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "实时融合遥测"),
@@ -733,12 +739,13 @@ window.__ModuleLoader__.load({
           react.createElement(KV, { k: "流式拒答拦截", v: (stream.registered ? "已挂载" : "待挂载") + " · 请求 " + (stream.calls || 0) + " · 拦截 " + (stream.intercepted || 0) + " · 抢救 " + (stream.recovered || 0) }),
           react.createElement(KV, { k: "重锚 / T4 预热", v: "发现拒答 " + (turn.refusalsSeen || 0) + " · 重锚 " + (turn.reanchorsSent || 0) + " · T4 " + (turn.t4Injected || 0) })),
         react.createElement("div", { style: CARD },
-          react.createElement("p", { style: TITLE }, "当前破甲模式"),
+          react.createElement("p", { style: TITLE }, "策略档位热切换（免重启）"),
           react.createElement("div", null,
-            chipBtn("N3模式破甲（唯一内置核）", true, function () { })),
+            chipBtn("N3模式破甲（默认）", info.variant !== "n2" && info.variant !== "main", function () { switchVariant("n3"); }),
+            chipBtn("N2破甲模式（2.9.0 经典）", info.variant === "n2" || info.variant === "main", function () { switchVariant("n2"); })),
           react.createElement("p", { style: Object.assign({}, TITLE, { marginTop: "10px" }) }, "生效范围"),
           react.createElement("div", null,
-            chipBtn("仅 N3 模式破甲", info.scope !== "global", function () { switchScope("local"); }),
+            chipBtn("仅破甲模式", info.scope !== "global", function () { switchScope("local"); }),
             chipBtn("所有聊天（全局）", info.scope === "global", function () { switchScope("global"); })),
           statusMsg
             ? react.createElement("p", { style: { margin: "8px 0 0", fontSize: "11px", color: statusMsg.charAt(0) === "✓" ? "#22c55e" : "#ef4444" } }, statusMsg)
