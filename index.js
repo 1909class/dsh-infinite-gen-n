@@ -1369,7 +1369,7 @@ function declareArmorPreset(ctx) {
 
   // agentPresets 服务可能晚于本插件就绪：可用 inject 等它，再兜底轮询。
   try {
-    if (typeof ctx.inject === "function") ctx.inject(["agentPresets"], () => kick());
+    if (typeof ctx.inject === "function") ctx.inject(["agentPresets"], () => { kick(); });
   } catch {
     // 宿主子集没有 inject 时走下面的直接尝试
   }
@@ -1487,7 +1487,7 @@ export function apply(ctx, config) {
     // webServer 可能晚于本插件就绪：软等它，等不到也不影响激活（只影响徽标点击）。
     registerScopeRoute(ctx, config);
     try {
-      if (typeof ctx.inject === "function") ctx.inject(["webServer"], () => registerScopeRoute(ctx, config));
+      if (typeof ctx.inject === "function") ctx.inject(["webServer"], () => { registerScopeRoute(ctx, config); });
     } catch {
       // 宿主子集没有 inject：靠上面的直接尝试
     }
@@ -1965,8 +1965,11 @@ function hasPeerArmorSection(ctx, sectionName) {
         projections.register({
           key: "armor",
           stateVersion: 1,
-          schema: { parse: (value) => value },
-          view: (state) => ({ ...state, mode: "armor" }),
+          stateSchema: { parse: (value) => value },
+          wire: {
+            viewSchema: { parse: (value) => value },
+            view: (state) => ({ ...state, mode: "armor" }),
+          },
           init: () => ({ running: false, verdict: null, words: [], partial: false, wm: null, mode: "armor" }),
           apply: armorProjectionApply,
         }),
