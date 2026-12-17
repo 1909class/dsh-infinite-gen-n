@@ -55,20 +55,62 @@ sha256() {
 # dsh.profile.bundles 和锁文件，裸拷 profiles/<p>/node_modules 会被下一次 pnpm 清掉。
 run_dsh_plugin_add() {
   local plugin_dir="$1"
-  # DSH Desktop 的 desktop profile 由 Electron 独占，CLI 会拒绝；优先走 DSH 内置 pnpm，再回退系统 pnpm。
+  # DSH Desktop 的 desktop profile 由 Electron 独占，CLI 会拒绝；优先走 DSH 内置 pnpm，再回退系统/常见路径 pnpm。
   if [ "$PROFILE" = "desktop" ]; then
-    local rt_deps="$DSH_HOME/dsh-runtimes/dsh-primary-runtime/dependencies"
-    local bundled_node="$rt_deps/node/bin/node"
-    local bundled_pnpm=""
-    [ -f "$rt_deps/pnpm/bin/pnpm.mjs" ] && bundled_pnpm="$rt_deps/pnpm/bin/pnpm.mjs"
-    [ -z "$bundled_pnpm" ] && [ -f "$rt_deps/pnpm/bin/pnpm.cjs" ] && bundled_pnpm="$rt_deps/pnpm/bin/pnpm.cjs"
-    if [ -x "$bundled_node" ] && [ -n "$bundled_pnpm" ]; then
-      (cd "$PROFILE_DIR" && "$bundled_node" "$bundled_pnpm" add --force "file:../../plugins/$PLUGIN") || die "pnpm add 失败"
+    local rt_deps=""
+    for cand_rt in \
+      "$DSH_HOME/dsh-runtimes/dsh-primary-runtime/dependencies" \
+      "$DSH_HOME/runtime/primary-runtime/dependencies" \
+      "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies" \
+      "$HOME/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies" \
+      "/opt/DeepSeek Harness/resources/runtime/primary-runtime/dependencies" \
+      "$HOME/.local/share/DeepSeek Harness/resources/runtime/primary-runtime/dependencies"
+    do
+      if [ -d "$cand_rt" ]; then
+        local bundled_node=""
+        for nbin in "$cand_rt/node/bin/node" "$cand_rt/node/node"; do
+          [ -x "$nbin" ] && bundled_node="$nbin" && break
+        done
+        local bundled_pnpm=""
+        for pbin in "$cand_rt/pnpm/bin/pnpm.mjs" "$cand_rt/pnpm/bin/pnpm.cjs"; do
+          [ -f "$pbin" ] && bundled_pnpm="$pbin" && break
+        done
+        if [ -n "$bundled_node" ] && [ -n "$bundled_pnpm" ]; then
+          (cd "$PROFILE_DIR" && "$bundled_node" "$bundled_pnpm" add --force "file:../../plugins/$PLUGIN") || die "pnpm add 失败"
+          return 0
+        fi
+      fi
+    done
+    local pnpm_bin=""
+    if command -v pnpm >/dev/null 2>&1; then
+      pnpm_bin="$(command -v pnpm)"
+    else
+      for pbin in \
+        "$HOME/.local/share/pnpm/pnpm" \
+        "$HOME/Library/pnpm/pnpm" \
+        "/opt/homebrew/bin/pnpm" \
+        "/usr/local/bin/pnpm" \
+        "$HOME/.npm-global/bin/pnpm" \
+        "$HOME/.volta/bin/pnpm" \
+        "$HOME/.asdf/shims/pnpm" \
+        "$HOME/.local/share/mise/shims/pnpm"
+      do
+        [ -x "$pbin" ] && pnpm_bin="$pbin" && break
+      done
+      if [ -z "$pnpm_bin" ]; then
+        for pbin in "$HOME/.nvm/versions/node/"*/bin/pnpm; do
+          [ -x "$pbin" ] && pnpm_bin="$pbin"
+        done
+      fi
+    fi
+    if [ -n "$pnpm_bin" ]; then
+      (cd "$PROFILE_DIR" && "$pnpm_bin" add --force "file:../../plugins/$PLUGIN") || die "pnpm add 失败"
       return 0
     fi
-    command -v pnpm >/dev/null 2>&1 || die "desktop profile 需要 pnpm（未检测到 DSH 内置 pnpm，系统 PATH 中也无 pnpm）；请安装 pnpm 后重试"
-    (cd "$PROFILE_DIR" && pnpm add --force "file:../../plugins/$PLUGIN") || die "pnpm add 失败"
-    return 0
+    if command -v corepack >/dev/null 2>&1; then
+      (cd "$PROFILE_DIR" && corepack pnpm add --force "file:../../plugins/$PLUGIN") && return 0
+    fi
+    die "desktop profile 需要 pnpm（未检测到 DSH 内置 pnpm，系统 PATH 及常见目录中也无 pnpm）；请安装 pnpm 后重试"
   fi
   if command -v dsh >/dev/null 2>&1; then
     DSH_HOME="$DSH_HOME" dsh plugin --profile "$PROFILE" add "$plugin_dir"
@@ -79,10 +121,50 @@ run_dsh_plugin_add() {
   fi
 }
 
+find_node_bin() {
+  if [ -n "${DSH_NODE_EXECUTABLE:-}" ] && [ -x "${DSH_NODE_EXECUTABLE}" ]; then
+    printf '%s\n' "$DSH_NODE_EXECUTABLE"
+    return 0
+  fi
+  for cand_rt in \
+    "$DSH_HOME/dsh-runtimes/dsh-primary-runtime/dependencies" \
+    "$DSH_HOME/runtime/primary-runtime/dependencies" \
+    "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies" \
+    "$HOME/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies" \
+    "/opt/DeepSeek Harness/resources/runtime/primary-runtime/dependencies" \
+    "$HOME/.local/share/DeepSeek Harness/resources/runtime/primary-runtime/dependencies"
+  do
+    for nbin in "$cand_rt/node/bin/node" "$cand_rt/node/node"; do
+      if [ -x "$nbin" ]; then
+        printf '%s\n' "$nbin"
+        return 0
+      fi
+    done
+  done
+  if command -v node >/dev/null 2>&1; then
+    command -v node
+    return 0
+  fi
+  for nbin in /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.volta/bin/node" "$HOME/.asdf/shims/node" "$HOME/.local/share/mise/shims/node"; do
+    if [ -x "$nbin" ]; then
+      printf '%s\n' "$nbin"
+      return 0
+    fi
+  done
+  for nbin in "$HOME/.nvm/versions/node/"*/bin/node; do
+    if [ -x "$nbin" ]; then
+      printf '%s\n' "$nbin"
+      return 0
+    fi
+  done
+  return 1
+}
+
 ensure_profile_bundle() {
   local pj="$PROFILE_DIR/package.json"
   [ -f "$pj" ] || die "profile package.json 不存在：$pj"
-  local node_bin="${DSH_NODE_EXECUTABLE:-node}"
+  local node_bin=""
+  node_bin="$(find_node_bin)" || die "找不到 node（未检测到 DSH 内置 node，系统 PATH 中也无 node）；请确认已安装 DeepSeek Harness 或 Node.js"
   "$node_bin" - "$pj" "$PLUGIN" <<'NODE'
 const fs = require('node:fs')
 const file = process.argv[2]
@@ -209,7 +291,7 @@ install_from_dir() {
   ok "profile 已登记：dsh.profile.bundles + node_modules（含 lib/host-patch 与 prompts，哈希一致）+ pnpm 锁文件"
   if [ -f "${TARGETS[0]}/lib/host-patch/agents-md.js" ]; then
     local _node=""
-    if command -v node >/dev/null 2>&1; then _node="node"; fi
+    _node="$(find_node_bin 2>/dev/null || true)"
     if [ -n "$_node" ]; then
       if "$_node" "${TARGETS[0]}/lib/host-patch/agents-md.js" sync "$DSH_HOME" >/dev/null 2>&1; then
         ok "已同步全局指令文件：$DSH_HOME/AGENTS.md"
