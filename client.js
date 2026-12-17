@@ -468,6 +468,82 @@ window.__ModuleLoader__.load({
     };
     var MUTED = { color: "var(--fg-muted, #888)" };
 
+    /* 破甲生效范围切换卡：无限N代（只对破甲模式）/ 全部模式（所有预设）。
+       与输入框徽标走同一个 /genn/scope 接口，语义一致。 */
+    function ScopeCard(props) {
+      var info = props && props.info;
+      var env = info && info.envOverride ? String(info.envOverride) : "";
+      var polled = info && info.scope === "global" ? "global" : "local";
+      var scopePair = react.useState(polled);
+      var scope = scopePair[0];
+      var setScope = scopePair[1];
+      var busyPair = react.useState(false);
+      var busy = busyPair[0];
+      var setBusy = busyPair[1];
+      var notePair = react.useState("");
+      var note = notePair[0];
+      var setNote = notePair[1];
+
+      react.useEffect(function () { setScope(polled); }, [polled]);
+
+      function pick(next) {
+        if (busy || env.length > 0 || next === scope) return;
+        setBusy(true);
+        setNote("");
+        writeScope(next, function (data) {
+          setBusy(false);
+          if (data && data.ok) {
+            setScope(data.scope === "global" ? "global" : next);
+            return;
+          }
+          if (data && data.error === "env-override") {
+            setNote("已被环境变量 GEN4_SCOPE 固定，无法在界面切换");
+            return;
+          }
+          setNote("切换失败，请重试");
+          setTimeout(function () { setNote(""); }, 4000);
+        });
+      }
+
+      var global = scope === "global";
+      var disabled = busy || env.length > 0;
+      var option = function (label, value, active) {
+        return react.createElement("button", {
+          type: "button",
+          "data-genn-scope": value,
+          style: {
+            flex: "1",
+            padding: "5px 10px",
+            fontSize: "12px",
+            borderRadius: "6px",
+            cursor: disabled ? "not-allowed" : "pointer",
+            border: active ? "1px solid transparent" : "1px solid var(--border-muted, rgba(128,128,128,0.4))",
+            background: active ? "#22c55e" : "transparent",
+            color: active ? "#fff" : "inherit",
+            opacity: busy ? 0.6 : 1,
+          },
+          disabled: disabled,
+          onClick: function () { pick(value); },
+        }, label);
+      };
+
+      return react.createElement("div", { style: CARD, "data-genn-scope-card": "1" },
+        react.createElement("p", { style: TITLE }, "破甲生效范围"),
+        react.createElement("div", { style: { display: "flex", gap: "6px", margin: "0 0 6px" } },
+          option("无限N代", "local", !global),
+          option("全部模式", "global", global)),
+        react.createElement("p", { style: Object.assign({}, MUTED, { margin: 0 }) },
+          global
+            ? "全部模式：所有聊天（标准 / 极简 / 破甲 …）都注入破甲。"
+            : "无限N代：只有选了「破甲模式」预设的聊天注入破甲。"),
+        env.length > 0
+          ? react.createElement("p", { style: Object.assign({}, MUTED, { margin: "6px 0 0", color: "#f59e0b" }) }, "已被环境变量 GEN4_SCOPE 固定：" + env)
+          : null,
+        note
+          ? react.createElement("p", { style: { margin: "6px 0 0", color: "#ef4444" } }, note)
+          : null);
+    }
+
     function PatchTab(props) {
       var stPair = react.useState(null);
       var st = stPair[0];
@@ -587,6 +663,7 @@ window.__ModuleLoader__.load({
             ? react.createElement("p", { style: { margin: "10px 0 0", color: String(result).charAt(0) === "✓" ? "#22c55e" : "#ef4444" } }, result)
             : react.createElement("p", { style: Object.assign({}, MUTED, { margin: "10px 0 0", fontSize: "11px" }) },
                 busy ? "正在完善，几秒钟…" : "完善后重启 DSH 就能生效")),
+        react.createElement(ScopeCard, { info: props && props.info }),
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "关于"),
           react.createElement("p", { style: Object.assign({}, MUTED, { margin: "0 0 6px" }) },
