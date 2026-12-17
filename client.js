@@ -736,8 +736,11 @@ window.__ModuleLoader__.load({
         };
       };
 
-      return react.createElement("div", { style: { padding: "12px" } },
-        react.createElement("div", { style: navStyle },
+      // DSH 给 conversation.view / main 的是 flex column 容器（flex:1; min-height:0;
+      // overflow:hidden）。这里必须自己当滚动容器，否则内容变长后超出面板被裁掉，
+      // 页面滑不动。表头固定，内容区滚动。
+      return react.createElement("div", { style: { display: "flex", flexDirection: "column", flex: "1", minHeight: 0 }, "data-genn-workbench": "1" },
+        react.createElement("div", { style: Object.assign({}, navStyle, { flex: "none", padding: "12px 12px 0", marginBottom: 0 }) },
           TABS.map(function (t) {
             return react.createElement("span", {
               key: t[0],
@@ -746,8 +749,10 @@ window.__ModuleLoader__.load({
             }, t[1]);
           })
         ),
-        activeTab === "patch" ? react.createElement(PatchTab, { info: info }) : null,
-        activeTab === "verify" ? react.createElement(VerifyTab, { info: info }) : null
+        react.createElement("div", { style: { flex: "1", minHeight: 0, overflowY: "auto", padding: "12px", boxSizing: "border-box" }, "data-genn-workbench-body": "1" },
+          activeTab === "patch" ? react.createElement(PatchTab, { info: info }) : null,
+          activeTab === "verify" ? react.createElement(VerifyTab, { info: info }) : null
+        )
       );
     }
 

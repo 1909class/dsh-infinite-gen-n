@@ -49,3 +49,9 @@ test("the brand integrity constants still verify after the client edit", () => {
   assert.equal(h(grab("WORKBENCH_TAB_LABEL")), 2053872862);
   assert.equal(h(grab("ABOUT_BRAND_PREFIX")), 1055926212);
 });
+
+test("the workbench content scrolls inside the flex column host", () => {
+  assert.match(client, /data-genn-workbench-body/);
+  assert.match(client, /overflowY: "auto"/);
+  assert.match(client, /minHeight: 0/);
+});
