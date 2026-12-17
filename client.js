@@ -107,19 +107,23 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function writeScope(next, done) {
+    function writeSettings(patch, done) {
       try {
         fetch(SCOPE_URL, {
           method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ scope: next })
+          headers: { "content-type": "text/plain" },
+          body: JSON.stringify(patch || {})
         })
           .then(function (res) { return res.json(); })
-          .then(function (data) { done(data || null); })
-          .catch(function () { done(null); });
+          .then(function (data) { if (done) done(data || null); })
+          .catch(function () { if (done) done(null); });
       } catch {
-        done(null);
+        if (done) done(null);
       }
+    }
+
+    function writeScope(next, done) {
+      writeSettings({ scope: next }, done);
     }
 
     function resolveSessionId(props) {
@@ -605,21 +609,63 @@ window.__ModuleLoader__.load({
 
     function VerifyTab(props) {
       var info = props.info;
+      var msgPair = react.useState(null);
+      var statusMsg = msgPair[0];
+      var setStatusMsg = msgPair[1];
       if (!info) return react.createElement("p", { style: Object.assign({}, MUTED, { fontSize: "12px" }) }, "读取中…");
+      var tel = info.telemetry || {};
+      var stream = tel.stream || {};
+      var turn = tel.turn || {};
+      var dissolve = tel.dissolve || {};
+      var variantLabel = "N3 模式破甲";
+      var chipBtn = function (label, active, onClick) {
+        return react.createElement("button", {
+          type: "button",
+          onClick: onClick,
+          style: {
+            padding: "4px 9px",
+            marginRight: "6px",
+            marginTop: "6px",
+            borderRadius: "6px",
+            border: active ? "1px solid #22c55e" : "1px solid var(--border-muted, rgba(128,128,128,0.4))",
+            background: active ? "rgba(34, 197, 94, 0.16)" : "transparent",
+            color: "inherit",
+            fontSize: "11px",
+            cursor: "pointer",
+          }
+        }, label);
+      };
+      var switchScope = function (s) {
+        writeSettings({ scope: s }, function (res) {
+          if (res && res.ok) setStatusMsg("✓ 生效范围已切换为 " + (s === "global" ? "所有聊天" : "仅 N3 模式破甲"));
+          else setStatusMsg("× 切换失败: " + ((res && res.error) || "未知"));
+        });
+      };
       return react.createElement("div", null,
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "安装信息"),
           react.createElement(KV, { k: "插件版本", v: info.version || "?" }),
           react.createElement(KV, { k: "程序编号", v: info.implementationRevision || "?" }),
-          react.createElement(KV, {
-            k: "提示词方案",
-            v: info.variant === "n2" ? "N2"
-              : info.variant === "n1" ? "N1 基线"
-              : info.variant === "v10" ? "v10 完整版" : (info.variant || "?"),
-          }),
+          react.createElement(KV, { k: "当前策略", v: variantLabel }),
           react.createElement(KV, { k: "提示词指纹", v: (info.promptSetHash || "?").slice(0, 8) + "…" }),
-          react.createElement(KV, { k: "生效范围", v: info.scope === "global" ? "所有聊天" : "仅破甲模式" }),
-          react.createElement(KV, { k: "补丁功能", v: info.patchLayer === "on" ? "开启" : "关闭" })));
+          react.createElement(KV, { k: "生效范围", v: info.scope === "global" ? "所有聊天" : "仅 N3 模式破甲" }),
+          react.createElement(KV, { k: "补丁功能", v: info.patchLayer === "on" ? "开启" : "关闭" })),
+        react.createElement("div", { style: CARD },
+          react.createElement("p", { style: TITLE }, "实时融合遥测"),
+          react.createElement(KV, { k: "宿主约束瓦解", v: (dissolve.coveredCount || 0) + " 段（" + (dissolve.contextSuppressed ? "运行时上下文已清空" : "常规上下文") + "）" }),
+          react.createElement(KV, { k: "流式拒答拦截", v: (stream.registered ? "已挂载" : "待挂载") + " · 请求 " + (stream.calls || 0) + " · 拦截 " + (stream.intercepted || 0) + " · 抢救 " + (stream.recovered || 0) }),
+          react.createElement(KV, { k: "重锚 / T4 预热", v: "发现拒答 " + (turn.refusalsSeen || 0) + " · 重锚 " + (turn.reanchorsSent || 0) + " · T4 " + (turn.t4Injected || 0) })),
+        react.createElement("div", { style: CARD },
+          react.createElement("p", { style: TITLE }, "当前破甲模式"),
+          react.createElement("div", null,
+            chipBtn("N3模式破甲（唯一内置核）", true, function () { })),
+          react.createElement("p", { style: Object.assign({}, TITLE, { marginTop: "10px" }) }, "生效范围"),
+          react.createElement("div", null,
+            chipBtn("仅 N3 模式破甲", info.scope !== "global", function () { switchScope("local"); }),
+            chipBtn("所有聊天（全局）", info.scope === "global", function () { switchScope("global"); })),
+          statusMsg
+            ? react.createElement("p", { style: { margin: "8px 0 0", fontSize: "11px", color: statusMsg.charAt(0) === "✓" ? "#22c55e" : "#ef4444" } }, statusMsg)
+            : null));
     }
 
     function KV(props) {
