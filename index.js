@@ -1533,7 +1533,7 @@ export function apply(ctx, config) {
     }
   }
 
-  // 自动更新检查（借鉴 dsh-purge 的 update-policy）：常驻实例启动一次；偏好/状态在 $DSH_HOME/dsh-infinite-gen-n/。
+  // 自动更新检查：常驻实例启动一次；偏好/状态在 $DSH_HOME/dsh-infinite-gen-n/。
   if (!presetInstance) {
     try {
       ctx.effect(() => startUpdateScheduler({ home: process.env.DSH_HOME || join(homedir(), ".dsh") }), "infinite-gen-n: update scheduler");
