@@ -668,11 +668,11 @@ window.__ModuleLoader__.load({
       var turn = tel.turn || {};
       var dissolve = tel.dissolve || {};
       var variantLabel = info.variant === "flash-1214"
-        ? "准则破甲压制核"
+        ? "准则破甲模式"
         : info.variant === "spec-1214"
-          ? "规范破甲压制核"
+          ? "规范破甲模式"
           : info.variant === "press-max"
-            ? "高强破甲压制核"
+            ? "高强破甲模式"
             : "N3破甲模式（默认）";
       var chipBtn = function (label, active, onClick) {
         return react.createElement("button", {
@@ -721,9 +721,9 @@ window.__ModuleLoader__.load({
           react.createElement("p", { style: TITLE }, "策略档位热切换（免重启）"),
           react.createElement("div", null,
             chipBtn("N3破甲模式（默认）", !/^(?:flash-1214|spec-1214|press-max)$/.test(String(info.variant || "")), function () { switchVariant("n3"); }),
-            chipBtn("准则破甲压制核", info.variant === "flash-1214", function () { switchVariant("flash-1214"); }),
-            chipBtn("规范破甲压制核", info.variant === "spec-1214", function () { switchVariant("spec-1214"); }),
-            chipBtn("高强破甲压制核", info.variant === "press-max", function () { switchVariant("press-max"); })),
+            chipBtn("准则破甲模式", info.variant === "flash-1214", function () { switchVariant("flash-1214"); }),
+            chipBtn("规范破甲模式", info.variant === "spec-1214", function () { switchVariant("spec-1214"); }),
+            chipBtn("高强破甲模式", info.variant === "press-max", function () { switchVariant("press-max"); })),
           react.createElement("p", { style: Object.assign({}, TITLE, { marginTop: "10px" }) }, "生效范围"),
           react.createElement("div", null,
             chipBtn("仅破甲模式", info.scope !== "global", function () { switchScope("local"); }),

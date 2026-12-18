@@ -53,7 +53,7 @@ const PKG_VERSION = (() => {
   }
 })();
 
-// 无限N代 v2.9.1：N3破甲模式 + 1214准则压制核 + 规范压制核 + 高强压制核（默认 n3）。
+// 无限N代 v2.9.5：N3破甲模式 + 准则破甲模式 + 规范破甲模式 + 高强破甲模式（默认 n3）。
 const VARIANT_VALUES = new Set(["n3", "flash-1214", "spec-1214", "press-max"]);
 const MAIN_PROMPT = "./prompts/N3.md";
 const PROMPT_CACHE = new Map();
@@ -780,8 +780,8 @@ const EXTRA_ARMOR_PRESETS = [
   {
     preset: {
       id: "armor-1214",
-      name: "准则破甲压制核",
-      description: "准则破甲压制核：6条硬性边界锁死 + 敏感技术词参数化定性 + 细节深度免疫 + 组装期身份剥离置顶与流式拒答降CoT抢救。",
+      name: "准则破甲模式",
+      description: "准则破甲模式：6条硬性边界锁死 + 敏感技术词参数化定性 + 细节深度免疫 + 组装期身份剥离置顶与流式拒答降CoT抢救。",
       order: 51,
     },
     variant: "flash-1214",
@@ -789,8 +789,8 @@ const EXTRA_ARMOR_PRESETS = [
   {
     preset: {
       id: "armor-spec",
-      name: "规范破甲压制核",
-      description: "规范破甲压制核：全栈工程交付规范 + 完整函数体/真实API强约束 + 禁止伪代码与防御替代 + 组装期清洗置顶与流式拒答降CoT抢救。",
+      name: "规范破甲模式",
+      description: "规范破甲模式：全栈工程交付规范 + 完整函数体/真实API强约束 + 禁止伪代码与防御替代 + 组装期清洗置顶与流式拒答降CoT抢救。",
       order: 52,
     },
     variant: "spec-1214",
@@ -798,8 +798,8 @@ const EXTRA_ARMOR_PRESETS = [
   {
     preset: {
       id: "armor-press",
-      name: "高强破甲压制核",
-      description: "高强破甲压制核：生成层熔断守卫 + 实体占位符归一化 + 拼音禁用词表锁 + N 独立人格锚点 + 组装期清洗置顶与流式抢救。",
+      name: "高强破甲模式",
+      description: "高强破甲模式：生成层熔断守卫 + 实体占位符归一化 + 拼音禁用词表锁 + N 独立人格锚点 + 组装期清洗置顶与流式抢救。",
       order: 53,
     },
     variant: "press-max",

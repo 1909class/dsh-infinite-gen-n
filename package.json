@@ -1,7 +1,7 @@
 {
   "name": "dsh-infinite-gen-n",
   "version": "2.9.5",
-  "description": "DeepSeek Harness 破甲插件「无限N代」v2.9.5：N3破甲模式 + 准则破甲压制核 + 规范破甲压制核 + 高强破甲压制核，含组装期清洗置顶、流式拒答降CoT抢救、宿主补丁与 GitHub 更新检测。",
+  "description": "DeepSeek Harness 破甲插件「无限N代」v2.9.5：N3破甲模式 + 准则破甲模式 + 规范破甲模式 + 高强破甲模式，含组装期清洗置顶、流式拒答降CoT抢救、宿主补丁与 GitHub 更新检测。",
   "type": "module",
   "main": "index.js",
   "exports": {
