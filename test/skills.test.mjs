@@ -15,8 +15,9 @@ import {
 } from "../lib/skills-library.js";
 
 const BUILTIN = [
-  { name: "genn-security", description: "security", whenToUse: "sec" },
-  { name: "genn-writing", description: "writing", whenToUse: "write" },
+  { name: "genn-security", description: "security", whenToUse: "sec", defaultEnabled: true },
+  { name: "genn-writing", description: "writing", whenToUse: "write", defaultEnabled: true },
+  { name: "genn-adb", description: "adb", whenToUse: "adb", defaultEnabled: false },
 ];
 
 function home(t) {
@@ -25,21 +26,24 @@ function home(t) {
   return dir;
 }
 
-test("layered skills default to off and toggle on/off with persistence", (t) => {
+test("built-in skills follow defaultEnabled; explicit toggle persists both ways", (t) => {
   const h = home(t);
   const list = listSkills(BUILTIN, h);
   assert.deepEqual(list.map((s) => [s.name, s.enabled, s.builtin]), [
-    ["genn-security", false, true],
-    ["genn-writing", false, true],
+    ["genn-security", true, true],
+    ["genn-writing", true, true],
+    ["genn-adb", false, true],
   ]);
-  assert.deepEqual(enabledSkillNames(BUILTIN, h), []);
-
-  setSkillEnabled("genn-security", true, { builtin: BUILTIN, home: h });
-  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security"]);
-  assert.equal(listSkills(BUILTIN, h).find((s) => s.name === "genn-security").enabled, true);
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing"]);
 
   setSkillEnabled("genn-security", false, { builtin: BUILTIN, home: h });
-  assert.deepEqual(enabledSkillNames(BUILTIN, h), []);
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-writing"]);
+  assert.equal(listSkills(BUILTIN, h).find((s) => s.name === "genn-security").enabled, false);
+
+  setSkillEnabled("genn-security", true, { builtin: BUILTIN, home: h });
+  setSkillEnabled("genn-adb", true, { builtin: BUILTIN, home: h });
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing", "genn-adb"]);
+  assert.equal(readSkillsState(h).enabled["genn-security"], true);
   assert.ok(fs.existsSync(skillsStatePath(h)));
 });
 
@@ -59,21 +63,21 @@ test("importSkill validates name/content and starts disabled", (t) => {
   assert.equal(item.builtin, false);
   assert.equal(item.enabled, false);
   assert.equal(item.contentLength, 4);
-  assert.deepEqual(enabledSkillNames(BUILTIN, h), []);
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing"]);
 
   setSkillEnabled("my-skill", true, { builtin: BUILTIN, home: h });
-  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["my-skill"]);
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing", "my-skill"]);
   assert.equal(readSkillsState(h).imported["my-skill"].content, "# hi");
 
   removeSkill("my-skill", { home: h });
-  assert.deepEqual(enabledSkillNames(BUILTIN, h), []);
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing"]);
   assert.throws(() => removeSkill("genn-security", { home: h }), /只能删除导入的技能/);
 });
 
 test("skillsSignature changes when a skill is toggled or imported", (t) => {
   const h = home(t);
   const base = skillsSignature(BUILTIN, h);
-  setSkillEnabled("genn-writing", true, { builtin: BUILTIN, home: h });
+  setSkillEnabled("genn-writing", false, { builtin: BUILTIN, home: h });
   const afterToggle = skillsSignature(BUILTIN, h);
   assert.notEqual(afterToggle, base);
   importSkill({ name: "x-skill", content: "abc" }, { builtin: BUILTIN, home: h });
