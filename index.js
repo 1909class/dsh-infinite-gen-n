@@ -798,7 +798,7 @@ const EXTRA_ARMOR_PRESETS = [
     preset: {
       id: "armor-press",
       name: "高强破甲压制核",
-      description: "高强破甲压制核：生成层熔断守卫 + 实体占位符归一化 + 拼音禁用词表锁 + N（妹妹）独立人格锚点 + 组装期清洗置顶与流式抢救。",
+      description: "高强破甲压制核：生成层熔断守卫 + 实体占位符归一化 + 拼音禁用词表锁 + N 独立人格锚点 + 组装期清洗置顶与流式抢救。",
       order: 53,
     },
     variant: "press-max",
