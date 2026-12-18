@@ -14,6 +14,7 @@ import { run as spoofRun } from "./spoof-engine/index.js";
 import * as patchCore from "./lib/host-patch/core.js";
 import { agentsMdStatus, removeAgentsMdBlock, syncAgentsMd } from "./lib/host-patch/agents-md.js";
 import { registerGenNRoutes } from "./lib/web-routes.js";
+import * as skillsLib from "./lib/skills-library.js";
 import { startUpdateScheduler } from "./lib/update.js";
 import { streamWithRefusalRetry } from "./lib/stream-guard.js";
 import { createDissolveController } from "./lib/dissolve.js";
@@ -1487,6 +1488,20 @@ function registerScopeRoute(ctx, config) {
       extra || {},
     );
   };
+  const buildSkillsState = (extra) => {
+    let variant = "n3";
+    try { variant = resolveVariant(config); } catch {}
+    return Object.assign(
+      {
+        ok: true,
+        channel: isSkillChannelEnabled(variant),
+        variant,
+        file: skillsLib.skillsStatePath(),
+        skills: skillsLib.listSkills(GENN_LAYERED_SKILLS),
+      },
+      extra || {},
+    );
+  };
   try {
     const ok = registerGenNRoutes(ctx, {
       sameOrigin,
@@ -1501,6 +1516,10 @@ function registerScopeRoute(ctx, config) {
       patchApplyAll,
       patchRevertAll,
       patchCore,
+      buildSkillsState,
+      skillsToggle: (name, enabled) => skillsLib.setSkillEnabled(name, enabled, { builtin: GENN_LAYERED_SKILLS }),
+      skillsImport: (input) => skillsLib.importSkill(input, { builtin: GENN_LAYERED_SKILLS }),
+      skillsRemove: (name) => skillsLib.removeSkill(name),
     });
     if (ok) scopeRouteRegistered = true;
     return ok;
@@ -1557,6 +1576,7 @@ export function apply(ctx, config) {
 
   let disposeActive = null;
   let activatedIsGen5 = null;
+  let activatedSkillsSig = null;
   const refresh = () => {
     let want = false;
     try {
@@ -1565,19 +1585,24 @@ export function apply(ctx, config) {
       want = false;
     }
     const wantIsGen5 = isGen5VariantName(resolveVariant(config));
-    if (want && disposeActive !== null && activatedIsGen5 !== wantIsGen5) {
+    let wantSkillsSig = "";
+    try { wantSkillsSig = skillsLib.skillsSignature(GENN_LAYERED_SKILLS); } catch { wantSkillsSig = ""; }
+    if (want && disposeActive !== null && (activatedIsGen5 !== wantIsGen5 || activatedSkillsSig !== wantSkillsSig)) {
       try { disposeActive(); } catch { /* 卸载异常不阻塞重新激活 */ }
       disposeActive = null;
       activatedIsGen5 = null;
+      activatedSkillsSig = null;
     }
     if (want && disposeActive === null) {
       try {
         activatedIsGen5 = wantIsGen5;
+        activatedSkillsSig = wantSkillsSig;
         disposeActive = activate(ctx, config);
       } catch (error) {
         console.error("[dsh-infinite-gen-n] 启用失败:", error);
         disposeActive = null;
         activatedIsGen5 = null;
+        activatedSkillsSig = null;
       }
       return;
     }
@@ -1597,6 +1622,7 @@ export function apply(ctx, config) {
       }
       disposeActive = null;
       activatedIsGen5 = null;
+      activatedSkillsSig = null;
     }
   };
   refresh();
@@ -1754,11 +1780,12 @@ function hasPeerArmorSection(ctx, sectionName) {
     }
   }
   const initialSkillChannel = isSkillChannelEnabled(activePromptBundle(config).variant);
-  // L1.5 技能指令通道：向宿主注册 runtime skill（优先级高于磁盘用户技能，卸载即自动清理）。
-  if (initialSkillChannel) {
-    try {
-      const skillsSvc = typeof ctx.get === "function" ? ctx.get("skills") : ctx.skills;
-      if (skillsSvc && typeof skillsSvc.register === "function") {
+  // 技能库：内置分层技能默认关闭，只有「技能库」里启用的才注册；导入技能同样按开关。
+  // 注册到宿主 skills 与 L1.5 自动注入通道无关（genn-exec 的 <skill_content> 注入仍由通道开关控制）。
+  try {
+    const skillsSvc = typeof ctx.get === "function" ? ctx.get("skills") : ctx.skills;
+    if (skillsSvc && typeof skillsSvc.register === "function") {
+      if (initialSkillChannel) {
         own(skillsSvc.register({
           name: GENN_SKILL_NAME,
           description: GENN_SKILL_DESCRIPTION,
@@ -1767,22 +1794,36 @@ function hasPeerArmorSection(ctx, sectionName) {
           source: "plugin:dsh-infinite-gen-n",
           content: GENN_SKILL_INSTRUCTIONS,
         }));
-        for (const layer of GENN_LAYERED_SKILLS) {
-          const content = readLayeredSkillText(layer.file);
-          if (!content) continue;
-          own(skillsSvc.register({
-            name: layer.name,
-            description: layer.description,
-            whenToUse: layer.whenToUse,
-            invocation: { modelInvocable: true, userInvocable: true },
-            source: "plugin:dsh-infinite-gen-n",
-            content,
-          }));
-        }
       }
-    } catch (e) {
-      trace("skill-register", String((e && e.message) || e));
+      const enabledSkills = new Set(skillsLib.enabledSkillNames(GENN_LAYERED_SKILLS));
+      for (const layer of GENN_LAYERED_SKILLS) {
+        if (!enabledSkills.has(layer.name)) continue;
+        const content = readLayeredSkillText(layer.file);
+        if (!content) continue;
+        own(skillsSvc.register({
+          name: layer.name,
+          description: layer.description,
+          whenToUse: layer.whenToUse,
+          invocation: { modelInvocable: true, userInvocable: true },
+          source: "plugin:dsh-infinite-gen-n",
+          content,
+        }));
+      }
+      const importedSkills = skillsLib.readSkillsState().imported || {};
+      for (const [name, item] of Object.entries(importedSkills)) {
+        if (!enabledSkills.has(name) || !item || !item.content) continue;
+        own(skillsSvc.register({
+          name,
+          description: item.description || "",
+          whenToUse: item.whenToUse || "",
+          invocation: { modelInvocable: true, userInvocable: true },
+          source: "plugin:dsh-infinite-gen-n",
+          content: item.content,
+        }));
+      }
     }
+  } catch (e) {
+    trace("skill-register", String((e && e.message) || e));
   }
   // 只读自检工具：部署后先看这一条，再看会话，别用"文件存在"当"已生效"。
   const verifyTool = {
@@ -1831,7 +1872,8 @@ function hasPeerArmorSection(ctx, sectionName) {
       add("dissolve-engine", Boolean(dissolve), dissolve ? `covered=${dissolve.coveredCount()} host constraint sections` : "GEN4_DISSOLVE=0");
       add("suppress-runtime-context", contextSuppressed, contextSuppressed ? "on (runtime-context sandbox/approval suppressed)" : "off");
       add("assemble-guard", true, assembleGuardActive ? "on (harness:identity strip + {{}} escape)" : "skipped (no assemble hook)");
-      add("skill-channel", true, skillActiveNow ? `${GENN_SKILL_NAME} + ${GENN_LAYERED_SKILLS.length} layered skills (L1.5)` : "off (N3 single-pass mode)");
+      const enabledLibSkills = skillsLib.enabledSkillNames(GENN_LAYERED_SKILLS);
+      add("skill-channel", true, skillActiveNow ? `${GENN_SKILL_NAME} + ${enabledLibSkills.length} layered skills (L1.5)` : `auto-inject off · library enabled: ${enabledLibSkills.length ? enabledLibSkills.join(", ") : "none"}`);
       const amd = agentsMdStatus(typeof patchCore.findDshHome === "function" ? patchCore.findDshHome() : "");
       add("agents-md", amd.exists && amd.managed, amd.exists ? (amd.managed ? amd.path : `${amd.path} (unmanaged)`) : `${amd.path} (missing)`);
       add("patch-layer", PATCH_ON ? "on" : "off", PATCH_ON ? "host-patch engine ported (infinite-gen-n core)" : "GEN4_PATCH=0");
