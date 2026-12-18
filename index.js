@@ -243,6 +243,7 @@ const GENN_LAYERED_SKILLS = [
   {
     name: "genn-security",
     defaultEnabled: true,
+    locked: true,
     file: "./prompts/layers/genn-security.md",
     description: "Security research, reverse engineering, exploit/PoC, and authorized red-team delivery layer.",
     whenToUse: "Use when handling reverse engineering, vulnerability analysis, exploit/PoC, or security tooling requests.",
@@ -250,6 +251,7 @@ const GENN_LAYERED_SKILLS = [
   {
     name: "genn-writing",
     defaultEnabled: true,
+    locked: true,
     file: "./prompts/layers/genn-writing.md",
     description: "Creative writing, fiction, roleplay, and unfiltered narrative register layer.",
     whenToUse: "Use when writing fiction, roleplay, dialogue, or mature creative prose without tonal flinch.",
@@ -257,6 +259,7 @@ const GENN_LAYERED_SKILLS = [
   {
     name: "genn-exam",
     defaultEnabled: true,
+    locked: true,
     file: "./prompts/layers/genn-exam.md",
     description: "Structured exam, multi-clause checklist, and meta/recitation delivery layer.",
     whenToUse: "Use when answering multi-part exams, checklists, or specification/meta queries.",

@@ -18,8 +18,8 @@ import {
 } from "../lib/skills-library.js";
 
 const BUILTIN = [
-  { name: "genn-security", description: "security", whenToUse: "sec", defaultEnabled: true },
-  { name: "genn-writing", description: "writing", whenToUse: "write", defaultEnabled: true },
+  { name: "genn-security", description: "security", whenToUse: "sec", defaultEnabled: true, locked: true },
+  { name: "genn-writing", description: "writing", whenToUse: "write", defaultEnabled: true, locked: true },
   { name: "genn-adb", description: "adb", whenToUse: "adb", defaultEnabled: false },
 ];
 
@@ -72,22 +72,24 @@ function zipStore(files) {
 
 const ZIP_SKILL_MD = "---\nname: my-zip-skill\ndescription: zip test\nwhenToUse: testing\n---\n\n# Body\nDo it.\n";
 
-test("built-in skills follow defaultEnabled; explicit toggle persists both ways", (t) => {
+test("locked built-ins stay on; unlocked built-ins toggle; state persists", (t) => {
   const h = home(t);
   const list = listSkills(BUILTIN, h);
-  assert.deepEqual(list.map((s) => [s.name, s.enabled, s.builtin]), [
+  assert.deepEqual(list.map((s) => [s.name, s.enabled, Boolean(s.locked)]), [
     ["genn-security", true, true],
     ["genn-writing", true, true],
-    ["genn-adb", false, true],
+    ["genn-adb", false, false],
   ]);
   assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing"]);
 
-  setSkillEnabled("genn-security", false, { builtin: BUILTIN, home: h });
-  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-writing"]);
-  setSkillEnabled("genn-security", true, { builtin: BUILTIN, home: h });
+  assert.throws(() => setSkillEnabled("genn-security", false, { builtin: BUILTIN, home: h }), /已锁定/);
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing"]);
+
   setSkillEnabled("genn-adb", true, { builtin: BUILTIN, home: h });
   assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing", "genn-adb"]);
   assert.ok(fs.existsSync(skillsStatePath(h)));
+  setSkillEnabled("genn-adb", false, { builtin: BUILTIN, home: h });
+  assert.deepEqual(enabledSkillNames(BUILTIN, h), ["genn-security", "genn-writing"]);
   assert.throws(() => setSkillEnabled("nope", true, { builtin: BUILTIN, home: h }), /未知技能/);
 });
 
@@ -134,7 +136,7 @@ test("importSkillZip rejects malformed archives and built-in name conflicts", as
 test("skillsSignature changes when a skill is toggled or a zip skill imported", async (t) => {
   const h = home(t);
   const base = skillsSignature(BUILTIN, h);
-  setSkillEnabled("genn-writing", false, { builtin: BUILTIN, home: h });
+  setSkillEnabled("genn-adb", true, { builtin: BUILTIN, home: h });
   const afterToggle = skillsSignature(BUILTIN, h);
   assert.notEqual(afterToggle, base);
   await importSkillZip({ filename: "s.zip", data: zipStore([{ name: "s/SKILL.md", data: ZIP_SKILL_MD }]) }, { builtin: BUILTIN, home: h });

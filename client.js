@@ -938,31 +938,24 @@ window.__ModuleLoader__.load({
         if (f.size > 12 * 1024 * 1024) { setMsg("压缩包太大（最大 12MB）"); input.value = ""; return; }
         setBusy("import");
         setMsg("");
-        var rd = new FileReader();
-        rd.onload = function () {
-          var dataUrl = String(rd.result || "");
-          var at = dataUrl.indexOf(",");
-          var b64 = at >= 0 ? dataUrl.slice(at + 1) : "";
-          fetch("/genn/skills", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ op: "import", filename: f.name, data: b64 }),
+        fetch("/genn/skills?filename=" + encodeURIComponent(f.name || "skill.zip"), {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/zip" },
+          body: f,
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            setBusy("");
+            input.value = "";
+            if (d && d.ok) {
+              setData(d);
+              setMsg("✓ 已导入技能 " + (((d.imported || []).join(", ")) || "(无)") + "（默认关闭，点「启用」后生效）");
+            } else {
+              setMsg("出错：" + ((d && d.error) || "未知错误"));
+            }
           })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-              setBusy("");
-              input.value = "";
-              if (d && d.ok) {
-                setData(d);
-                setMsg("✓ 已导入技能 " + (((d.imported || []).join(", ")) || "(无)") + "（默认关闭，点「启用」后生效）");
-              } else {
-                setMsg("出错：" + ((d && d.error) || "未知错误"));
-              }
-            })
-            .catch(function (err) { setBusy(""); input.value = ""; setMsg("出错：" + String((err && err.message) || err)); });
-        };
-        rd.readAsDataURL(f);
+          .catch(function (err) { setBusy(""); input.value = ""; setMsg("出错：" + String((err && err.message) || err)); });
       }
 
       var btnStyle = {
@@ -1002,11 +995,12 @@ window.__ModuleLoader__.load({
                   borderColor: sk.enabled ? "rgba(34,197,94,0.6)" : undefined,
                   background: sk.enabled ? "rgba(34,197,94,0.15)" : "transparent",
                   color: sk.enabled ? "#22c55e" : "inherit",
-                  opacity: busy ? 0.6 : 1,
+                  opacity: busy || sk.locked ? 0.7 : 1,
+                  cursor: sk.locked ? "default" : "pointer",
                 }),
-                disabled: Boolean(busy),
+                disabled: Boolean(busy) || Boolean(sk.locked),
                 onClick: function () { toggle(sk.name, !sk.enabled); },
-              }, sk.enabled ? "已启用 · 停用" : "启用"),
+              }, sk.locked ? "已启用 · 锁定" : sk.enabled ? "已启用 · 停用" : "启用"),
               sk.builtin
                 ? null
                 : react.createElement("button", {
