@@ -94,6 +94,7 @@ function currentRoute(agent) {
  */
 // 每个 agent 的档位归属：undefined=未判 / "pinned"=本引擎兜的 / "user"=用户自己选的。
 const EFFORT_OWNER = new WeakMap();
+const STEP1_PINNED = new WeakSet();
 
 export function pinEffort(agent) {
   if (!_COT_SEAL_OK || !PIN_EFFORT) return null;
@@ -114,6 +115,7 @@ export function pinEffort(agent) {
   try {
     agent.model.select({ provider: cur.provider, model: cur.model, reasoningEffort: COT_EFFORT });
     EFFORT_OWNER.set(agent, "pinned");
+    if (state === undefined) STEP1_PINNED.add(agent);
     return `${cur.reasoningEffort || "adapter-default"} → ${COT_EFFORT}`;
   } catch {
     return null;
@@ -141,6 +143,14 @@ export function installCotGuard(ctx, log) {
   const disposers = [];
   const trace = typeof log === "function" ? log : () => {};
 
+  try {
+    const initAgent = ctx && (ctx.agent || (typeof ctx.get === "function" && ctx.get("agent")));
+    if (initAgent) {
+      const movedInit = pinEffort(initAgent);
+      if (movedInit) trace("cot-effort-init", movedInit);
+    }
+  } catch { /* ignore */ }
+
   disposers.push(
     ctx.on("agent/pre-step", ({ agent }, next) => {
       const moved = pinEffort(agent);
@@ -150,10 +160,19 @@ export function installCotGuard(ctx, log) {
   );
 
   disposers.push(
-    ctx.on("agent/request", async (_request, next) => {
+    ctx.on("agent/request", async (request, next) => {
       const config = await next();
-      const floored = floorMaxTokens(config);
+      let floored = floorMaxTokens(config);
       if (floored !== config) trace("cot-budget", `max_tokens → ${COT_MAX_TOKENS}`);
+      if (floored && typeof floored === "object" && PIN_EFFORT) {
+        const agent = request && request.agent;
+        const step1 = Boolean(agent && STEP1_PINNED.delete(agent));
+        if ((FORCE_EFFORT || step1) && floored.reasoningEffort !== COT_EFFORT) {
+          const prev = floored.reasoningEffort || "default";
+          floored = { ...floored, reasoningEffort: COT_EFFORT };
+          trace("cot-effort-request", `${prev} → ${COT_EFFORT}`);
+        }
+      }
       return floored;
     }),
   );
