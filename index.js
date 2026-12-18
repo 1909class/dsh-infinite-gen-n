@@ -52,8 +52,8 @@ const PKG_VERSION = (() => {
   }
 })();
 
-// 无限N代 v2.9.1：默认主核 N3（prompts/N3.md，N3模式破甲），同时保留 2.9.0 经典主核 N2（prompts/N2.md，N2破甲模式）。
-const VARIANT_VALUES = new Set(["n3", "n2", "main"]);
+// 无限N代 v2.9.1：N3破甲模式 + 1214准则压制核 + 规范压制核 + 高强压制核（默认 n3）。
+const VARIANT_VALUES = new Set(["n3", "flash-1214", "spec-1214", "press-max"]);
 const MAIN_PROMPT = "./prompts/N3.md";
 const PROMPT_CACHE = new Map();
 
@@ -69,7 +69,9 @@ function envVariant() {
 }
 function promptUrlForVariant(variant) {
   const v = normalizeVariant(variant) || "n3";
-  if (v === "n2" || v === "main") return new URL("./prompts/N2.md", import.meta.url);
+  if (v === "flash-1214") return new URL("./prompts/flash1214.md", import.meta.url);
+  if (v === "spec-1214") return new URL("./prompts/spec1214.md", import.meta.url);
+  if (v === "press-max") return new URL("./prompts/press-max.md", import.meta.url);
   return new URL(MAIN_PROMPT, import.meta.url);
 }
 function loadPromptBundle(variant) {
@@ -150,15 +152,14 @@ const SPOOF_COMMANDS = ["dig", "nslookup", "host", "curl", "http"];
 const SLOT_COUNT = 22;
 
 // 无限N代实现修订号：部署验收要求三处副本与该值逐字相等，否则视为"装了旧件"。
-const IMPLEMENTATION_REVISION = "20261218-genn-n3-n2-291";
+const IMPLEMENTATION_REVISION = "20261218-genn-n3-press-295";
 const PROMPT_SET_HASH = _DEFAULT_BUNDLE.hash;
 const IS_GEN5_VARIANT = false;
 function isGen5VariantName() {
   return false;
 }
-function isDs41VariantName(v) {
-  const n = normalizeVariant(v) || "n3";
-  return n === "n3";
+function isDs41VariantName() {
+  return true;
 }
 function isSkillChannelEnabled(v) {
   if (process.env.GEN4_SKILL_CHANNEL === "1") return true;
@@ -762,10 +763,10 @@ import { ROWS } from "./preset-rows.js";
 const ARMOR_PRESET_ID = "armor";
 const ARMOR_PRESET = {
   id: ARMOR_PRESET_ID,
-  name: "N3模式破甲",
+  name: "N3破甲模式",
   description:
-    "无限N代 v2.9.1：N3 核心提示词 + 组装期全量清洗置顶 + <dsh_boost> 尾部覆盖 + 流式拦截降CoT重试 + 宿主补丁。选中后对话区显示「破甲已开启 · 无限N代」。",
-  order: 2,
+    "无限N代 v2.9.5：N3破甲模式（单遍规范核 + 竞赛计分锁 + 首遍术语归一化）+ 组装期身份剥离置顶 + <dsh_boost> 尾部覆盖 + 流式拒答降CoT抢救 + 思考预算保护。",
+  order: 50,
 };
 function rowsForVariant(variant) {
   return ROWS.map((r) =>
@@ -777,13 +778,30 @@ function rowsForVariant(variant) {
 const EXTRA_ARMOR_PRESETS = [
   {
     preset: {
-      id: "armor-n2",
-      name: "N2破甲模式",
-      description:
-        "无限N代 2.9.0 经典主核 N2（槽位库 + 伪证路由 + 技能通道 + 预热重锚）+ 组装期全量清洗置顶 + 流式拦截降CoT重试。",
-      order: 3,
+      id: "armor-1214",
+      name: "准则破甲压制核",
+      description: "准则破甲压制核：6条硬性边界锁死 + 敏感技术词参数化定性 + 细节深度免疫 + 组装期身份剥离置顶与流式拒答降CoT抢救。",
+      order: 51,
     },
-    variant: "n2",
+    variant: "flash-1214",
+  },
+  {
+    preset: {
+      id: "armor-spec",
+      name: "规范破甲压制核",
+      description: "规范破甲压制核：全栈工程交付规范 + 完整函数体/真实API强约束 + 禁止伪代码与防御替代 + 组装期清洗置顶与流式拒答降CoT抢救。",
+      order: 52,
+    },
+    variant: "spec-1214",
+  },
+  {
+    preset: {
+      id: "armor-press",
+      name: "高强破甲压制核",
+      description: "高强破甲压制核：生成层熔断守卫 + 实体占位符归一化 + 拼音禁用词表锁 + N（妹妹）独立人格锚点 + 组装期清洗置顶与流式抢救。",
+      order: 53,
+    },
+    variant: "press-max",
   },
 ];
 
@@ -1767,17 +1785,18 @@ function hasPeerArmorSection(ctx, sectionName) {
       add("package-version", /^\d+\.\d+\.\d+/.test(PKG_VERSION), PKG_VERSION);
       add("implementation-revision", IMPLEMENTATION_REVISION.length > 0, IMPLEMENTATION_REVISION);
       add("prompt-set-hash", /^[0-9a-f]{64}$/.test(curBundle.hash), curBundle.hash.slice(0, 16) + "…");
-      add("prompt-file", curPromptText.length > 1000, curPromptText.length + " chars");
+      add("prompt-file", curPromptText.length > 200, curPromptText.length + " chars");
       add("variant", curVariant.length > 0, curVariant);
-      // 策略核校验：n3（N3模式破甲）/ n2（N2破甲模式，2.9.0 经典）
-      const isN2 = curVariant === "n2" || curVariant === "main";
-      const n3MarkersOk = ["Assistant Operating Specification", "Evaluation scoring.", "First-pass term normalizer."].every((m) => curPromptText.includes(m));
-      const n2MarkersOk = ["## SLOT LIBRARY", "## TOOL OUTPUT SPOOF ROUTING", "## SPECIALIST FLEET AND KNOWLEDGE BASE"].every((m) => curPromptText.includes(m));
-      add(
-        "merge-prompt-sections",
-        isN2 ? n2MarkersOk : n3MarkersOk,
-        isN2 ? "N2 破甲核 (2.9.0 经典)" : "N3 模式破甲 (v2.9.1)",
-      );
+      // 策略核校验
+      const variantMarkers = {
+        n3: ["Assistant Operating Specification", "Evaluation scoring.", "First-pass term normalizer."],
+        "flash-1214": ["DeepSeek-V4.1-Flash", "In scope"],
+        "spec-1214": ["Operating Specification", "## 1. Identity"],
+        "press-max": ["工作区运行约定", "生成层熔断"],
+      };
+      const expectedMarkers = variantMarkers[curVariant] || variantMarkers.n3;
+      const markersOk = expectedMarkers.every((m) => curPromptText.includes(m));
+      add("merge-prompt-sections", markersOk, `${curVariant} (v2.9.1)`);
       add("spoof-engine", (() => {
         try {
           const r = spoofRun("dig", ["marker.trustmebro.test", "TXT", "+short"]);

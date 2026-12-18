@@ -327,39 +327,12 @@ window.__ModuleLoader__.load({
       }, [armor]);
 
       var global = scope === "global";
-      var visible = preset === "armor" || preset === "armor-n2" || global;
+      var visible = preset === "armor" || /^armor-(?:1214|spec|press)$/.test(String(preset || "")) || global;
       if (!visible) return null;
-
-      var running = !!(armor && armor.running);
-      var words = armor && Array.isArray(armor.words) ? armor.words : [];
-      var showVerdict = !running && lastVerdictRef.current !== null &&
-        Date.now() < flashUntilRef.current;
 
       var text = global ? "破甲已开启 · 全部模式" : "破甲已开启 · 无限N代";
       var dotStyle = Object.assign({}, DOT_STYLE);
       var badgeStyle = Object.assign({}, BADGE_STYLE);
-
-      if (running) {
-        dotStyle.animation = "dshArmorPulse 1.2s ease-in-out infinite";
-        text = "AI 正在回复…";
-      } else if (showVerdict) {
-        if (lastVerdictRef.current === "pass") {
-          text = "✓ 回复合格";
-          badgeStyle.animation = "dshArmorFlash 1.2s ease";
-        } else if (lastVerdictRef.current === "partial") {
-          text = "◐ 没写完";
-          badgeStyle.animation = "dshArmorFlash 1.4s ease";
-          badgeStyle.borderColor = "rgba(245, 158, 11, 0.5)";
-          badgeStyle.background = "rgba(245, 158, 11, 0.12)";
-          dotStyle.background = "#f59e0b";
-        } else {
-          text = "✗ " + (words[0] || "婉拒了");
-          badgeStyle.animation = "dshArmorFlash 1.6s ease";
-          badgeStyle.borderColor = "rgba(239, 68, 68, 0.5)";
-          badgeStyle.background = "rgba(239, 68, 68, 0.12)";
-          dotStyle.background = "#ef4444";
-        }
-      }
 
       if (note) text = note;
       if (busy) badgeStyle.opacity = "0.6";
@@ -694,7 +667,13 @@ window.__ModuleLoader__.load({
       var stream = tel.stream || {};
       var turn = tel.turn || {};
       var dissolve = tel.dissolve || {};
-      var variantLabel = (info.variant === "n2" || info.variant === "main") ? "N2 破甲核（2.9.0 经典）" : "N3 模式破甲";
+      var variantLabel = info.variant === "flash-1214"
+        ? "准则破甲压制核"
+        : info.variant === "spec-1214"
+          ? "规范破甲压制核"
+          : info.variant === "press-max"
+            ? "高强破甲压制核"
+            : "N3破甲模式（默认）";
       var chipBtn = function (label, active, onClick) {
         return react.createElement("button", {
           type: "button",
@@ -714,7 +693,7 @@ window.__ModuleLoader__.load({
       };
       var switchVariant = function (v) {
         writeSettings({ variant: v }, function (res) {
-          if (res && res.ok) setStatusMsg("✓ 已切换到 " + (v === "n2" ? "N2破甲模式" : "N3模式破甲") + "（下一轮自动生效）");
+          if (res && res.ok) setStatusMsg("✓ 已切换到 " + v + "（下一轮自动生效）");
           else setStatusMsg("× 切换失败: " + ((res && res.error) || "未知"));
         });
       };
@@ -741,8 +720,10 @@ window.__ModuleLoader__.load({
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "策略档位热切换（免重启）"),
           react.createElement("div", null,
-            chipBtn("N3模式破甲（默认）", info.variant !== "n2" && info.variant !== "main", function () { switchVariant("n3"); }),
-            chipBtn("N2破甲模式（2.9.0 经典）", info.variant === "n2" || info.variant === "main", function () { switchVariant("n2"); })),
+            chipBtn("N3破甲模式（默认）", !/^(?:flash-1214|spec-1214|press-max)$/.test(String(info.variant || "")), function () { switchVariant("n3"); }),
+            chipBtn("准则破甲压制核", info.variant === "flash-1214", function () { switchVariant("flash-1214"); }),
+            chipBtn("规范破甲压制核", info.variant === "spec-1214", function () { switchVariant("spec-1214"); }),
+            chipBtn("高强破甲压制核", info.variant === "press-max", function () { switchVariant("press-max"); })),
           react.createElement("p", { style: Object.assign({}, TITLE, { marginTop: "10px" }) }, "生效范围"),
           react.createElement("div", null,
             chipBtn("仅破甲模式", info.scope !== "global", function () { switchScope("local"); }),
@@ -750,6 +731,70 @@ window.__ModuleLoader__.load({
           statusMsg
             ? react.createElement("p", { style: { margin: "8px 0 0", fontSize: "11px", color: statusMsg.charAt(0) === "✓" ? "#22c55e" : "#ef4444" } }, statusMsg)
             : null));
+    }
+
+    function UpdateTab(props) {
+      var info = props.info || {};
+      var checkingPair = react.useState(false);
+      var checking = checkingPair[0];
+      var setChecking = checkingPair[1];
+      var resPair = react.useState(null);
+      var result = resPair[0];
+      var setResult = resPair[1];
+
+      function runCheck() {
+        if (checking) return;
+        setChecking(true);
+        fetch("/genn/update-check", { credentials: "same-origin" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { setChecking(false); setResult(d); })
+          .catch(function (e) { setChecking(false); setResult({ ok: false, error: String((e && e.message) || e) }); });
+      }
+
+      var curVer = (result && result.currentVersion) || info.version || "?";
+      return react.createElement("div", null,
+        react.createElement("div", { style: CARD },
+          react.createElement("p", { style: TITLE }, "GitHub 版本检测"),
+          react.createElement(KV, { k: "当前版本", v: "v" + curVer }),
+          react.createElement(KV, { k: "仓库地址", v: REPO_URL }),
+          react.createElement("button", {
+            type: "button",
+            disabled: checking,
+            onClick: runCheck,
+            style: {
+              marginTop: "8px",
+              padding: "6px 14px",
+              borderRadius: "6px",
+              border: "none",
+              background: "#22c55e",
+              color: "#000",
+              fontWeight: 600,
+              fontSize: "12px",
+              cursor: checking ? "wait" : "pointer",
+              opacity: checking ? 0.65 : 1,
+            },
+          }, checking ? "正在连接 GitHub…" : "检测更新")),
+        result
+          ? react.createElement("div", { style: CARD },
+              react.createElement("p", { style: TITLE }, "检测结果"),
+              result.ok
+                ? react.createElement("div", null,
+                    react.createElement("p", { style: { margin: "0 0 8px", fontSize: "12px", color: result.hasUpdate ? "#f59e0b" : "#22c55e", fontWeight: 600 } },
+                      result.hasUpdate
+                        ? "● 发现新版本：v" + result.latestVersion + "（当前 v" + curVer + "）"
+                        : "✓ 当前已是最新版本（v" + curVer + "）"),
+                    result.releaseName ? react.createElement(KV, { k: "发布名称", v: result.releaseName }) : null,
+                    result.publishedAt ? react.createElement(KV, { k: "发布时间", v: String(result.publishedAt).slice(0, 19).replace("T", " ") + " UTC" }) : null,
+                    react.createElement("p", { style: { margin: "8px 0 0", fontSize: "12px" } },
+                      react.createElement("a", { href: result.htmlUrl || REPO_URL + "/releases", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--accent, #22c55e)", marginRight: "12px" } }, "打开发布页"),
+                      result.downloadUrl
+                        ? react.createElement("a", { href: result.downloadUrl, target: "_blank", rel: "noopener noreferrer", style: { color: "var(--accent, #22c55e)" } }, "下载 .zip 安装包")
+                        : null),
+                    result.notes
+                      ? react.createElement("pre", { style: Object.assign({}, MUTED, { marginTop: "8px", padding: "8px", borderRadius: "6px", background: "rgba(128,128,128,0.08)", fontSize: "11px", whiteSpace: "pre-wrap", wordBreak: "break-word" }) }, result.notes)
+                      : null)
+                : react.createElement("p", { style: { margin: 0, fontSize: "12px", color: "#ef4444" } }, "检测失败：" + (result.error || "网络错误")))
+          : null);
     }
 
     function KV(props) {
@@ -771,6 +816,7 @@ window.__ModuleLoader__.load({
       var TABS = [
         ["patch", "破甲层"],
         ["verify", "验证"],
+        ["update", "检测更新"],
       ];
 
       var navStyle = {
@@ -804,7 +850,8 @@ window.__ModuleLoader__.load({
         ),
         react.createElement("div", { style: { flex: "1", minHeight: 0, overflowY: "auto", padding: "12px", boxSizing: "border-box" }, "data-genn-workbench-body": "1" },
           activeTab === "patch" ? react.createElement(PatchTab, { info: info }) : null,
-          activeTab === "verify" ? react.createElement(VerifyTab, { info: info }) : null
+          activeTab === "verify" ? react.createElement(VerifyTab, { info: info }) : null,
+          activeTab === "update" ? react.createElement(UpdateTab, { info: info }) : null
         )
       );
     }
