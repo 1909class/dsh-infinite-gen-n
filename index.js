@@ -14,6 +14,7 @@ import { run as spoofRun } from "./spoof-engine/index.js";
 import * as patchCore from "./lib/host-patch/core.js";
 import { agentsMdStatus, removeAgentsMdBlock, syncAgentsMd } from "./lib/host-patch/agents-md.js";
 import { registerGenNRoutes } from "./lib/web-routes.js";
+import { startUpdateScheduler } from "./lib/update.js";
 import { streamWithRefusalRetry } from "./lib/stream-guard.js";
 import { createDissolveController } from "./lib/dissolve.js";
 import { BOOST_TEXT, escapeDshInterpolation, installAssembleGuard } from "./lib/assemble-guard.js";
@@ -1529,6 +1530,15 @@ export function apply(ctx, config) {
       if (typeof ctx.inject === "function") ctx.inject(["webServer"], () => { registerScopeRoute(ctx, config); });
     } catch {
       // 宿主子集没有 inject：靠上面的直接尝试
+    }
+  }
+
+  // 自动更新检查（借鉴 dsh-purge 的 update-policy）：常驻实例启动一次；偏好/状态在 $DSH_HOME/dsh-infinite-gen-n/。
+  if (!presetInstance) {
+    try {
+      ctx.effect(() => startUpdateScheduler({ home: process.env.DSH_HOME || join(homedir(), ".dsh") }), "infinite-gen-n: update scheduler");
+    } catch {
+      // 调度器异常不影响插件激活
     }
   }
 
