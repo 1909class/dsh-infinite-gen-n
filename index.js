@@ -1522,7 +1522,7 @@ function registerScopeRoute(ctx, config) {
       patchCore,
       buildSkillsState,
       skillsToggle: (name, enabled) => skillsLib.setSkillEnabled(name, enabled, { builtin: GENN_LAYERED_SKILLS }),
-      skillsImport: (input) => skillsLib.importSkill(input, { builtin: GENN_LAYERED_SKILLS }),
+      skillsImport: (input) => skillsLib.importSkillZip(input, { builtin: GENN_LAYERED_SKILLS }),
       skillsRemove: (name) => skillsLib.removeSkill(name),
     });
     if (ok) scopeRouteRegistered = true;
@@ -1814,16 +1814,20 @@ function hasPeerArmorSection(ctx, sectionName) {
         }));
       }
       const importedSkills = skillsLib.readSkillsState().imported || {};
-      for (const [name, item] of Object.entries(importedSkills)) {
-        if (!enabledSkills.has(name) || !item || !item.content) continue;
-        own(skillsSvc.register({
+      for (const name of Object.keys(importedSkills)) {
+        if (!enabledSkills.has(name)) continue;
+        const view = skillsLib.readImportedSkill(name);
+        if (!view || !view.content) continue;
+        const def = {
           name,
-          description: item.description || "",
-          whenToUse: item.whenToUse || "",
+          description: view.description || "",
+          whenToUse: view.whenToUse || "",
           invocation: { modelInvocable: true, userInvocable: true },
           source: "plugin:dsh-infinite-gen-n",
-          content: item.content,
-        }));
+          content: view.content,
+        };
+        if (view.dir) def.resourceBase = { kind: "directory", path: view.dir };
+        own(skillsSvc.register(def));
       }
     }
   } catch (e) {

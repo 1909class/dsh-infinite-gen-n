@@ -889,9 +889,6 @@ window.__ModuleLoader__.load({
       var busyPair = react.useState("");
       var busy = busyPair[0];
       var setBusy = busyPair[1];
-      var formPair = react.useState({ name: "", description: "", whenToUse: "", content: "" });
-      var form = formPair[0];
-      var setForm = formPair[1];
 
       function load() {
         fetch("/genn/skills", { credentials: "same-origin" })
@@ -933,50 +930,41 @@ window.__ModuleLoader__.load({
         post({ op: "remove", name: name });
       }
 
-      function onFile(e) {
+      function importZip(e) {
         var f = e.target.files && e.target.files[0];
         if (!f) return;
+        var input = e.target;
+        if (!/\.zip$/i.test(f.name || "")) { setMsg("请选择 .zip 技能包"); input.value = ""; return; }
+        if (f.size > 12 * 1024 * 1024) { setMsg("压缩包太大（最大 12MB）"); input.value = ""; return; }
+        setBusy("import");
+        setMsg("");
         var rd = new FileReader();
         rd.onload = function () {
-          var text = String(rd.result || "");
-          var guess = String(f.name || "").replace(/\.(md|txt|markdown)$/i, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-          setForm(function (cur) { return Object.assign({}, cur, { name: cur.name || guess, content: text }); });
+          var dataUrl = String(rd.result || "");
+          var at = dataUrl.indexOf(",");
+          var b64 = at >= 0 ? dataUrl.slice(at + 1) : "";
+          fetch("/genn/skills", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ op: "import", filename: f.name, data: b64 }),
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              setBusy("");
+              input.value = "";
+              if (d && d.ok) {
+                setData(d);
+                setMsg("✓ 已导入技能 " + (((d.imported || []).join(", ")) || "(无)") + "（默认关闭，点「启用」后生效）");
+              } else {
+                setMsg("出错：" + ((d && d.error) || "未知错误"));
+              }
+            })
+            .catch(function (err) { setBusy(""); input.value = ""; setMsg("出错：" + String((err && err.message) || err)); });
         };
-        rd.readAsText(f);
+        rd.readAsDataURL(f);
       }
 
-      function submitImport() {
-        var name = String(form.name || "").trim();
-        var content = String(form.content || "").trim();
-        if (!name || !content) { setMsg("请填写技能名和内容"); return; }
-        post({ op: "import", name: name, description: form.description, whenToUse: form.whenToUse, content: content }, function () {
-          setForm({ name: "", description: "", whenToUse: "", content: "" });
-          setMsg("✓ 已导入技能 " + name + "（默认关闭，点「启用」后生效）");
-        });
-      }
-
-      var inputStyle = {
-        width: "100%",
-        boxSizing: "border-box",
-        padding: "5px 8px",
-        marginBottom: "6px",
-        fontSize: "12px",
-        borderRadius: "6px",
-        border: "1px solid var(--border-muted, rgba(128,128,128,0.4))",
-        background: "transparent",
-        color: "inherit",
-        fontFamily: "inherit",
-      };
-      var field = function (key, placeholder, label) {
-        return react.createElement("div", { key: key, style: { marginBottom: "4px" } },
-          react.createElement("div", { style: Object.assign({}, MUTED, { fontSize: "11px", marginBottom: "2px" }) }, label),
-          react.createElement("input", {
-            style: inputStyle,
-            value: form[key] || "",
-            placeholder: placeholder || "",
-            onChange: function (e) { var v = e.target.value; setForm(function (cur) { return Object.assign({}, cur, { [key]: v }); }); },
-          }));
-      };
       var btnStyle = {
         padding: "4px 10px",
         fontSize: "12px",
@@ -1029,24 +1017,16 @@ window.__ModuleLoader__.load({
                   }, "删除"));
           })),
         react.createElement("div", { style: CARD },
-          react.createElement("p", { style: TITLE }, "导入技能"),
-          field("name", "my-skill（小写字母/数字/-/_）", "技能名"),
-          field("description", "一句话描述", "描述"),
-          field("whenToUse", "何时使用", "whenToUse"),
-          react.createElement("div", { style: Object.assign({}, MUTED, { fontSize: "11px", marginBottom: "2px" }) }, "内容（Markdown）"),
-          react.createElement("input", { type: "file", accept: ".md,.txt,.markdown", onChange: onFile, style: { fontSize: "11px", marginBottom: "6px" } }),
-          react.createElement("textarea", {
-            style: Object.assign({}, inputStyle, { minHeight: "120px", fontFamily: "monospace" }),
-            value: form.content || "",
-            placeholder: "粘贴技能内容（Markdown）",
-            onChange: function (e) { var v = e.target.value; setForm(function (cur) { return Object.assign({}, cur, { content: v }); }); },
-          }),
-          react.createElement("button", {
-            type: "button",
-            style: Object.assign({}, btnStyle, { borderColor: "transparent", background: "#22c55e", color: "#000", fontWeight: 600, cursor: busy ? "wait" : "pointer" }),
+          react.createElement("p", { style: TITLE }, "导入技能（.zip）"),
+          react.createElement("p", { style: Object.assign({}, MUTED, { margin: "0 0 6px", fontSize: "11px" }) },
+            "zip 内需有 SKILL.md（YAML frontmatter 带 name / description，可带 whenToUse 与资源文件）；导入后默认关闭，点「启用」后生效。"),
+          react.createElement("input", {
+            type: "file",
+            accept: ".zip,application/zip",
+            onChange: importZip,
             disabled: Boolean(busy),
-            onClick: submitImport,
-          }, busy === "import" ? "正在导入…" : "导入"),
+            style: { fontSize: "11px" },
+          }),
           msg
             ? react.createElement("p", { style: { margin: "8px 0 0", fontSize: "12px", color: msg.charAt(0) === "✓" ? "#22c55e" : "#ef4444" } }, msg)
             : null));
