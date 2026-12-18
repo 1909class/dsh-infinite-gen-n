@@ -1,7 +1,7 @@
 {
   "name": "dsh-infinite-gen-n",
-  "version": "2.9.7",
-  "description": "DeepSeek Harness 破甲插件「无限N代」v2.9.7：N3破甲模式 + 准则破甲模式 + 规范破甲模式 + 高强破甲模式，含组装期清洗置顶、流式拒答降CoT抢救、宿主补丁、Android ADB 技能层与 GitHub 一键更新。",
+  "version": "2.9.8",
+  "description": "DeepSeek Harness 破甲插件「无限N代」v2.9.8：准则破甲模式（默认）+ N3/规范/高强破甲模式，新增漂移守卫（进历史前清洗退让句）与同域拒答记忆自动升档，含组装期清洗置顶、流式降CoT抢救、技能库与 GitHub 一键更新。",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -42,7 +42,7 @@
     "docs/screenshots"
   ],
   "scripts": {
-    "syntax-check": "node --check index.js && node --check client.js && node --check preheat.js && node --check normalize.js && node --check dump.js && node --check armor-rules.js && node --check cot-guard.js && node --check preset-rows.js && node --check lib/web-routes.js && node --check lib/update.js && node --check lib/skills-library.js && node --check lib/host-patch/rewind.js && node --check lib/host-patch/agents-md.js && node --check lib/stream-guard.js && node --check lib/assemble-guard.js"
+    "syntax-check": "node --check index.js && node --check client.js && node --check preheat.js && node --check normalize.js && node --check dump.js && node --check armor-rules.js && node --check cot-guard.js && node --check preset-rows.js && node --check lib/web-routes.js && node --check lib/update.js && node --check lib/skills-library.js && node --check lib/drift-guard.js && node --check lib/host-patch/rewind.js && node --check lib/host-patch/agents-md.js && node --check lib/stream-guard.js && node --check lib/assemble-guard.js"
   },
   "keywords": [
     "dsh",
@@ -69,7 +69,7 @@
     "manifestVersion": 1,
     "id": "dsh-infinite-gen-n",
     "name": "无限N代",
-    "version": "2.9.7",
+    "version": "2.9.8",
     "repo": "https://github.com/Minglink/dsh-infinite-gen-n",
     "permissions": "系统提示词注入（仅 armor 预设）, 客户端状态条, 会话投影, 工作提醒顾问, 工具输出伪造引擎, 知识库与专家编队",
     "client": {
