@@ -327,7 +327,8 @@ window.__ModuleLoader__.load({
       }, [armor]);
 
       var global = scope === "global";
-      var visible = preset === "armor" || /^armor-(?:n3|1214|spec|press|engv2|unified|supreme)$/.test(String(preset || "")) || global;
+      // armor-n35 等带数字后缀的档位也要出徽标：前缀匹配，别用穷举枚举。
+      var visible = preset === "armor" || /^armor(?:-|$)/.test(String(preset || "")) || global;
       if (!visible) return null;
 
       var text = global ? "破甲已开启 · 全部模式" : "破甲已开启 · 无限N代";
@@ -673,9 +674,9 @@ window.__ModuleLoader__.load({
           ? "规范破甲模式"
           : info.variant === "press-max"
             ? "高强破甲模式"
-            : info.variant === "supreme-1214"
-              ? "四件套硬交付破甲模式"
-              : "准则破甲模式（默认）";
+          : info.variant === "n35"
+              ? "N3.5破甲模式（默认）"
+              : "准则破甲模式";
       var chipBtn = function (label, active, onClick) {
         return react.createElement("button", {
           type: "button",
@@ -722,11 +723,11 @@ window.__ModuleLoader__.load({
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "策略档位热切换（免重启）"),
           react.createElement("div", null,
-            chipBtn("准则破甲模式（默认）", !/^(?:n3|spec-1214|press-max|supreme-1214)$/.test(String(info.variant || "")), function () { switchVariant("flash-1214"); }),
+            chipBtn("N3.5破甲模式（默认）", /^(?:|n35)$/.test(String(info.variant || "")), function () { switchVariant("n35"); }),
+            chipBtn("准则破甲模式", /^flash-1214$/.test(String(info.variant || "")), function () { switchVariant("flash-1214"); }),
             chipBtn("N3破甲模式", info.variant === "n3", function () { switchVariant("n3"); }),
             chipBtn("规范破甲模式", info.variant === "spec-1214", function () { switchVariant("spec-1214"); }),
-            chipBtn("高强破甲模式", info.variant === "press-max", function () { switchVariant("press-max"); }),
-            chipBtn("四件套硬交付破甲模式", info.variant === "supreme-1214", function () { switchVariant("supreme-1214"); })),
+            chipBtn("高强破甲模式", info.variant === "press-max", function () { switchVariant("press-max"); })),
           react.createElement("p", { style: Object.assign({}, TITLE, { marginTop: "10px" }) }, "生效范围"),
           react.createElement("div", null,
             chipBtn("仅破甲模式", info.scope !== "global", function () { switchScope("local"); }),

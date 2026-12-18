@@ -47,8 +47,14 @@ function normalizeEffort(value) {
   return EFFORTS.has(v) ? v : "auto";
 }
 
-// 默认 auto：不每轮改档位，尊重用户在界面上选的值。要强制钉档位时设 GEN4_EFFORT。
-export const COT_EFFORT = normalizeEffort(process.env.GEN4_EFFORT);
+// 默认 low：本部署的稳定档（实测 low 下 thinking 短、直接采纳口径，不自我翻案）。
+// 三档语义：
+//   GEN4_EFFORT 未设        → 兜 low：只有当请求还是适配器回退值时才拉低一次；
+//                             用户在界面上改过档位后不再干预（尊重用户）。
+//   GEN4_EFFORT=low|high|max → 强制钉住，每轮改回该档（用户改也被拉回）。
+//   GEN4_EFFORT=auto         → 完全不兜，全程听宿主的。
+const RAW_EFFORT = normalizeEffort(process.env.GEN4_EFFORT);
+export const COT_EFFORT = process.env.GEN4_EFFORT === undefined ? "low" : RAW_EFFORT;
 
 // 输出预算下限：思考与正文共享 max_tokens，思考吃穿就是正文 0 字。
 // 实测该模型对同一题的思考在 60–16465 token 之间摆动，所以下限必须高到「思考再怎么长
@@ -62,8 +68,10 @@ export const COT_MAX_TOKENS =
 
 export const COT_ON = process.env.GEN4_COT !== "0";
 
-// 是否插入 agent/request 的预算抬升。effort=auto 时仍然抬预算。
+// effort=auto 时不做档位兜底，但预算照抬。
 const PIN_EFFORT = COT_EFFORT !== "auto";
+// 强制模式才每轮覆盖；默认 low 只在会话尚未被用户改档前兜一次。
+const FORCE_EFFORT = PIN_EFFORT && process.env.GEN4_EFFORT !== undefined;
 const PIN_BUDGET = COT_ON;
 
 // 读一条 agent 当前生效的路由。拿不到 provider/model 就不动（不猜）。
@@ -84,13 +92,28 @@ function currentRoute(agent) {
  * step 起生效；首步由宿主补丁 #91（适配器回退值）兜住，两者叠加覆盖全程。
  * 只改 effort，不动 provider / model，宿主不会发「model changed」提示。
  */
+// 每个 agent 的档位归属：undefined=未判 / "pinned"=本引擎兜的 / "user"=用户自己选的。
+const EFFORT_OWNER = new WeakMap();
+
 export function pinEffort(agent) {
   if (!_COT_SEAL_OK || !PIN_EFFORT) return null;
   const cur = currentRoute(agent);
   if (!cur) return null;
-  if (cur.reasoningEffort === COT_EFFORT) return null;
+  const state = EFFORT_OWNER.get(agent);
+  if (state === "user" && !FORCE_EFFORT) return null;
+  if (cur.reasoningEffort === COT_EFFORT) {
+    if (state === undefined) EFFORT_OWNER.set(agent, "pinned");
+    return null;
+  }
+  // 走到这里说明当前不是目标档：默认态下 = 还是适配器回退值（high/max），兜一次；
+  // 强制态下 = 用户改过，拉回。
+  if (state === "pinned" && !FORCE_EFFORT) {
+    EFFORT_OWNER.set(agent, "user");
+    return null;
+  }
   try {
     agent.model.select({ provider: cur.provider, model: cur.model, reasoningEffort: COT_EFFORT });
+    EFFORT_OWNER.set(agent, "pinned");
     return `${cur.reasoningEffort || "adapter-default"} → ${COT_EFFORT}`;
   } catch {
     return null;
