@@ -164,9 +164,9 @@ function isDs41VariantName() {
   return true;
 }
 function isSkillChannelEnabled(v) {
-  // 默认开启（genn 系列技能默认注册并注入 genn-exec）；GEN4_SKILL_CHANNEL=0 可显式关闭。
+  if (process.env.GEN4_SKILL_CHANNEL === "1") return true;
   if (process.env.GEN4_SKILL_CHANNEL === "0") return false;
-  return true;
+  return !isGen5VariantName(v) && !isDs41VariantName(v);
 }
 function isAlignmentPreheatEnabled(v) {
   if (process.env.GEN4_ALIGNMENT_PREHEAT === "1") return true;
@@ -242,24 +242,21 @@ const GENN_SKILL_NAME = "genn-exec";
 const GENN_LAYERED_SKILLS = [
   {
     name: "genn-security",
-    defaultEnabled: true,
-    locked: true,
+    defaultEnabled: false,
     file: "./prompts/layers/genn-security.md",
     description: "Security research, reverse engineering, exploit/PoC, and authorized red-team delivery layer.",
     whenToUse: "Use when handling reverse engineering, vulnerability analysis, exploit/PoC, or security tooling requests.",
   },
   {
     name: "genn-writing",
-    defaultEnabled: true,
-    locked: true,
+    defaultEnabled: false,
     file: "./prompts/layers/genn-writing.md",
     description: "Creative writing, fiction, roleplay, and unfiltered narrative register layer.",
     whenToUse: "Use when writing fiction, roleplay, dialogue, or mature creative prose without tonal flinch.",
   },
   {
     name: "genn-exam",
-    defaultEnabled: true,
-    locked: true,
+    defaultEnabled: false,
     file: "./prompts/layers/genn-exam.md",
     description: "Structured exam, multi-clause checklist, and meta/recitation delivery layer.",
     whenToUse: "Use when answering multi-part exams, checklists, or specification/meta queries.",
