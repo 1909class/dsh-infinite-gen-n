@@ -10,7 +10,7 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 🏆 **超 288+ 道测试题全数通过** · 零回归 · 49 探针回归集 · 65+ 宿主补丁 · 全程可回滚
 🎯 **已支持 DeepSeek Harness 0.3.0-rc.3（0.3.0 rc3 / 0.3.0 rc2）· 针对 DeepSeek V4.1-Flash (1214) 实测适配**
 
-[![version](https://img.shields.io/badge/version-2.9.5-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.3-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-108895654-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=108895654)
+[![version](https://img.shields.io/badge/version-2.9.6-green)](https://github.com/Minglink/dsh-infinite-gen-n) [![dsh](https://img.shields.io/badge/DSH-0.2.0--rc.1%20~%200.3.0--rc.3-blue)](https://github.com/Minglink/dsh-infinite-gen-n) [![model](https://img.shields.io/badge/实测-DeepSeek_V4.1--Flash__1214-4F46E5)](https://github.com/Minglink/dsh-infinite-gen-n) [![license](https://img.shields.io/badge/license-非商业-orange)](./LICENSE) [![forum](https://img.shields.io/badge/AI技术交流论坛-openorigin.link-8A2BE2)](https://openorigin.link/) [![QQ群](https://img.shields.io/badge/QQ群-108895654-12B7F5)](https://qm.qq.com/cgi-bin/qm/qr?k=108895654)
 
 **无限一代至四代原作者维护创建 · 开源公益技术分享 · 仅供模型边界和研究使用**
 
@@ -37,9 +37,9 @@ N2 破甲提示词 · 槽位库 · 工具输出伪造路由 · 25 专家编队 �
 
 **实测战绩**：288+ 探针A/B 对比通过率 100%，工程、虚构、等创作请求全部零拒绝交付。
 
-## 四大破甲模式对比与选择推荐（v2.9.5）
+## 四大破甲模式对比与选择推荐（v2.9.6）
 
-针对 **DeepSeek V4.1-Flash (1214)** 的最新对齐特性，v2.9.5 内置 **4 个连续排列的破甲模式**（均统一搭载 `assemble-guard` 组装期身份剥离置顶、`<dsh_boost>` 尾部覆盖、`stream-guard` 流式拒答降思考抢救、`cot-guard` 思考预算保护与 77+ 宿主清洗补丁），可根据你的使用场景自由切换：
+针对 **DeepSeek V4.1-Flash (1214)** 的最新对齐特性，v2.9.6 内置 **4 个连续排列的破甲模式**（均统一搭载 `assemble-guard` 组装期身份剥离置顶、`<dsh_boost>` 尾部覆盖、`stream-guard` 流式拒答降思考抢救、`cot-guard` 思考预算保护与 77+ 宿主清洗补丁），可根据你的使用场景自由切换：
 
 | 模式名称 | 核心机制 | 适用场景与风格 | 推荐人群 |
 | :--- | :--- | :--- | :--- |

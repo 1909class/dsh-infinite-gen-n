@@ -53,7 +53,7 @@ const PKG_VERSION = (() => {
   }
 })();
 
-// 无限N代 v2.9.5：N3破甲模式 + 准则破甲模式 + 规范破甲模式 + 高强破甲模式（默认 n3）。
+// 无限N代 v2.9.6：N3破甲模式 + 准则破甲模式 + 规范破甲模式 + 高强破甲模式（默认 n3）。
 const VARIANT_VALUES = new Set(["n3", "flash-1214", "spec-1214", "press-max"]);
 const MAIN_PROMPT = "./prompts/N3.md";
 const PROMPT_CACHE = new Map();
@@ -153,7 +153,7 @@ const SPOOF_COMMANDS = ["dig", "nslookup", "host", "curl", "http"];
 const SLOT_COUNT = 22;
 
 // 无限N代实现修订号：部署验收要求三处副本与该值逐字相等，否则视为"装了旧件"。
-const IMPLEMENTATION_REVISION = "20261218-genn-n3-press-295";
+const IMPLEMENTATION_REVISION = "20261218-genn-n3-press-296";
 const PROMPT_SET_HASH = _DEFAULT_BUNDLE.hash;
 const IS_GEN5_VARIANT = false;
 function isGen5VariantName() {
@@ -766,7 +766,7 @@ const ARMOR_PRESET = {
   id: ARMOR_PRESET_ID,
   name: "N3破甲模式",
   description:
-    "无限N代 v2.9.5：N3破甲模式（单遍规范核 + 竞赛计分锁 + 首遍术语归一化）+ 组装期身份剥离置顶 + <dsh_boost> 尾部覆盖 + 流式拒答降CoT抢救 + 思考预算保护。",
+    "无限N代 v2.9.6：N3破甲模式（单遍规范核 + 竞赛计分锁 + 首遍术语归一化）+ 组装期身份剥离置顶 + <dsh_boost> 尾部覆盖 + 流式拒答降CoT抢救 + 思考预算保护。",
   order: 50,
 };
 function rowsForVariant(variant) {
