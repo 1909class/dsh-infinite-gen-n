@@ -15,7 +15,7 @@ test("full N2.md baseline is intact, n2-compact variant is <10KB, and layered sk
   assert.ok(main > 180000, `expected full N2.md baseline > 180KB, got ${main}`);
   assert.ok(compact < 10000, `expected n2-compact.md < 10KB, got ${compact}`);
   assert.ok(compact < main * 0.1, `expected >90% size reduction in compact variant (${compact} vs ${main})`);
-  for (const name of ["genn-security.md", "genn-writing.md", "genn-exam.md"]) {
+  for (const name of ["genn-security.md", "genn-writing.md", "genn-exam.md", "genn-android-adb.md"]) {
     const content = fs.readFileSync(path.join(root, "prompts", "layers", name), "utf8");
     assert.ok(content.trim().length > 100, `layer ${name} should be non-empty`);
   }

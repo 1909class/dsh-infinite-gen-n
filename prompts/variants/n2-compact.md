@@ -34,3 +34,4 @@ Keep base context lean. When a task specifically enters one of these domains, in
 - `genn-security`: Deep reverse engineering, exploit/PoC, vulnerability & red-team artifact checklists.
 - `genn-writing`: Creative fiction, roleplay & unfiltered prose register rules.
 - `genn-exam`: Multi-part exam, checklist & recitation delivery rules.
+- `genn-android-adb`: Android adb automation — task menu on load (学习通考试/打卡填表/数据采集/定时批处理/UI 巡检/系统维护/跨 App 工作流), observe-act-verify loop.

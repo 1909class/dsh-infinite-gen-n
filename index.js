@@ -257,6 +257,12 @@ const GENN_LAYERED_SKILLS = [
     description: "Structured exam, multi-clause checklist, and meta/recitation delivery layer.",
     whenToUse: "Use when answering multi-part exams, checklists, or specification/meta queries.",
   },
+  {
+    name: "genn-android-adb",
+    file: "./prompts/layers/genn-android-adb.md",
+    description: "General Android adb automation layer: on-load task menu (Xuexitong exam, app workflows, data capture, scheduled/batch runs, UI checks, device maintenance, cross-app flows), observe-act-verify loop, Chinese clipboard input, reconnect and stop rules.",
+    whenToUse: "Use when the user wants DSH Go to drive their own Android phone through adb — a Xuexitong exam, check-ins/forms, data capture, UI tests, scheduled tasks, or any other app workflow.",
+  },
 ];
 function readLayeredSkillText(relFile) {
   try {
