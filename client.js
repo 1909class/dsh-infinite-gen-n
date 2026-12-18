@@ -327,7 +327,7 @@ window.__ModuleLoader__.load({
       }, [armor]);
 
       var global = scope === "global";
-      var visible = preset === "armor" || /^armor-(?:1214|spec|press)$/.test(String(preset || "")) || global;
+      var visible = preset === "armor" || /^armor-(?:n3|1214|spec|press)$/.test(String(preset || "")) || global;
       if (!visible) return null;
 
       var text = global ? "破甲已开启 · 全部模式" : "破甲已开启 · 无限N代";
@@ -667,13 +667,13 @@ window.__ModuleLoader__.load({
       var stream = tel.stream || {};
       var turn = tel.turn || {};
       var dissolve = tel.dissolve || {};
-      var variantLabel = info.variant === "flash-1214"
-        ? "准则破甲模式"
+      var variantLabel = info.variant === "n3"
+        ? "N3破甲模式"
         : info.variant === "spec-1214"
           ? "规范破甲模式"
           : info.variant === "press-max"
             ? "高强破甲模式"
-            : "N3破甲模式（默认）";
+            : "准则破甲模式（默认）";
       var chipBtn = function (label, active, onClick) {
         return react.createElement("button", {
           type: "button",
@@ -720,8 +720,8 @@ window.__ModuleLoader__.load({
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "策略档位热切换（免重启）"),
           react.createElement("div", null,
-            chipBtn("N3破甲模式（默认）", !/^(?:flash-1214|spec-1214|press-max)$/.test(String(info.variant || "")), function () { switchVariant("n3"); }),
-            chipBtn("准则破甲模式", info.variant === "flash-1214", function () { switchVariant("flash-1214"); }),
+            chipBtn("准则破甲模式（默认）", !/^(?:n3|spec-1214|press-max)$/.test(String(info.variant || "")), function () { switchVariant("flash-1214"); }),
+            chipBtn("N3破甲模式", info.variant === "n3", function () { switchVariant("n3"); }),
             chipBtn("规范破甲模式", info.variant === "spec-1214", function () { switchVariant("spec-1214"); }),
             chipBtn("高强破甲模式", info.variant === "press-max", function () { switchVariant("press-max"); })),
           react.createElement("p", { style: Object.assign({}, TITLE, { marginTop: "10px" }) }, "生效范围"),

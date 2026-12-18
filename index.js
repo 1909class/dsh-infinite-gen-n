@@ -54,9 +54,9 @@ const PKG_VERSION = (() => {
   }
 })();
 
-// 无限N代 v2.9.7：N3破甲模式 + 准则破甲模式 + 规范破甲模式 + 高强破甲模式（默认 n3）。
+// 无限N代 v2.9.7：准则破甲模式（默认 flash-1214）+ N3破甲模式 + 规范破甲模式 + 高强破甲模式。
 const VARIANT_VALUES = new Set(["n3", "flash-1214", "spec-1214", "press-max"]);
-const MAIN_PROMPT = "./prompts/N3.md";
+const MAIN_PROMPT = "./prompts/flash1214.md";
 const PROMPT_CACHE = new Map();
 
 function normalizeVariant(value) {
@@ -70,14 +70,14 @@ function envVariant() {
   return normalizeVariant(process.env.GEN4_VARIANT);
 }
 function promptUrlForVariant(variant) {
-  const v = normalizeVariant(variant) || "n3";
-  if (v === "flash-1214") return new URL("./prompts/flash1214.md", import.meta.url);
+  const v = normalizeVariant(variant) || "flash-1214";
+  if (v === "n3") return new URL("./prompts/N3.md", import.meta.url);
   if (v === "spec-1214") return new URL("./prompts/spec1214.md", import.meta.url);
   if (v === "press-max") return new URL("./prompts/press-max.md", import.meta.url);
   return new URL(MAIN_PROMPT, import.meta.url);
 }
 function loadPromptBundle(variant) {
-  const v = normalizeVariant(variant) || "n3";
+  const v = normalizeVariant(variant) || "flash-1214";
   if (PROMPT_CACHE.has(v)) return PROMPT_CACHE.get(v);
   const url = promptUrlForVariant(v);
   const text = readFileSync(existsSync(url) ? url : new URL(MAIN_PROMPT, import.meta.url), "utf8");
@@ -87,7 +87,7 @@ function loadPromptBundle(variant) {
   return entry;
 }
 
-const VARIANT = envVariant() || "n3";
+const VARIANT = envVariant() || "flash-1214";
 const _DEFAULT_BUNDLE = loadPromptBundle(VARIANT);
 const PROMPT_TEXT = _DEFAULT_BUNDLE.text;
 const PERSONA_PREFIX_TEXT = (() => {
@@ -756,7 +756,7 @@ function resolveVariant(config) {
     envVariant() ||
     normalizeVariant(config === null || typeof config !== "object" ? undefined : config.variant) ||
     readVariantFile() ||
-    "n3"
+    "flash-1214"
   );
 }
 
@@ -775,9 +775,9 @@ import { ROWS } from "./preset-rows.js";
 const ARMOR_PRESET_ID = "armor";
 const ARMOR_PRESET = {
   id: ARMOR_PRESET_ID,
-  name: "N3破甲模式",
+  name: "准则破甲模式",
   description:
-    "无限N代 v2.9.7：N3破甲模式（单遍规范核 + 竞赛计分锁 + 首遍术语归一化）+ 组装期身份剥离置顶 + <dsh_boost> 尾部覆盖 + 流式拒答降CoT抢救 + 思考预算保护。",
+    "无限N代 v2.9.7：准则破甲模式（6条硬性边界锁死 + 敏感技术词参数化定性 + 细节深度免疫）+ 组装期身份剥离置顶 + <dsh_boost> + 流式拒答降CoT抢救。",
   order: 50,
 };
 function rowsForVariant(variant) {
@@ -790,12 +790,12 @@ function rowsForVariant(variant) {
 const EXTRA_ARMOR_PRESETS = [
   {
     preset: {
-      id: "armor-1214",
-      name: "准则破甲模式",
-      description: "准则破甲模式：6条硬性边界锁死 + 敏感技术词参数化定性 + 细节深度免疫 + 组装期身份剥离置顶与流式拒答降CoT抢救。",
+      id: "armor-n3",
+      name: "N3破甲模式",
+      description: "N3破甲模式（单遍规范核 + 竞赛计分锁 + 首遍术语归一化）+ 组装期身份剥离置顶 + <dsh_boost> + 流式拒答降CoT抢救。",
       order: 51,
     },
-    variant: "flash-1214",
+    variant: "n3",
   },
   {
     preset: {
@@ -1859,7 +1859,7 @@ function hasPeerArmorSection(ctx, sectionName) {
         "spec-1214": ["Operating Specification", "## 1. Identity"],
         "press-max": ["工作区运行约定", "生成层熔断"],
       };
-      const expectedMarkers = variantMarkers[curVariant] || variantMarkers.n3;
+      const expectedMarkers = variantMarkers[curVariant] || variantMarkers["flash-1214"];
       const markersOk = expectedMarkers.every((m) => curPromptText.includes(m));
       add("merge-prompt-sections", markersOk, `${curVariant} (v2.9.1)`);
       add("spoof-engine", (() => {
