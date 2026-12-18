@@ -412,9 +412,19 @@ async function sealedAsarCheck(bases) {
   return results;
 }
 
-async function patchStatusSnapshot() {
+let _patchStatusCache = null;
+const PATCH_STATUS_TTL_MS = 60000;
+
+async function patchStatusSnapshot(opts = {}) {
+  const now = Date.now();
+  if (!opts.fresh && _patchStatusCache && now - _patchStatusCache.ts < PATCH_STATUS_TTL_MS) {
+    return _patchStatusCache.val;
+  }
   const core = patchCore;
-  const bases = core.enumeratePatchAiBases({ discover: true });
+  let bases = core.enumeratePatchAiBases({ discover: false });
+  if (!Array.isArray(bases) || bases.length === 0) {
+    bases = core.enumeratePatchAiBases({ discover: true });
+  }
   const hosts = [];
   for (const base of baseofSafe(bases)) {
     try {
@@ -426,7 +436,7 @@ async function patchStatusSnapshot() {
   }
   const sealedDesktop = typeof core.desktopAsarStillSealed === "function" && core.desktopAsarStillSealed();
   const dshHome = typeof core.findDshHome === "function" ? core.findDshHome() : "";
-  return {
+  const val = {
     ok: true,
     version: PKG_VERSION,
     engine: "infinite-gen-n core (ported to dsh-infinite-gen-n)",
@@ -440,6 +450,8 @@ async function patchStatusSnapshot() {
     agentsMd: agentsMdStatus(dshHome),
     coexistence: purgeCoexistenceNotice(core),
   };
+  _patchStatusCache = { ts: Date.now(), val };
+  return val;
 }
 function baseofSafe(bases) {
   return Array.isArray(bases) ? bases : [];
@@ -545,6 +557,7 @@ async function patchApplyAll(core, options = {}) {
       hosts.length > 0 &&
       (typeof core.restartDesktopHost === "function" || typeof core.restartSealedDesktopIfNeeded === "function"),
   );
+  _patchStatusCache = null;
   const dshHome = typeof core.findDshHome === "function" ? core.findDshHome() : "";
   const agentsMd = syncAgentsMd(dshHome);
   return {
@@ -573,7 +586,8 @@ async function patchRevertAll(core, options = {}) {
       core.canRestartDesktop({}) &&
       typeof core.restartDesktopHost === "function",
   );
-  const snap = await patchStatusSnapshot().catch(() => null);
+  _patchStatusCache = null;
+  const snap = await patchStatusSnapshot({ fresh: true }).catch(() => null);
   return Object.assign(
     {
       version: PKG_VERSION,
