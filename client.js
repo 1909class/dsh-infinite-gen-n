@@ -706,6 +706,16 @@ window.__ModuleLoader__.load({
           else setStatusMsg("× 切换失败: " + ((res && res.error) || "未知"));
         });
       };
+      var envEffortValue = info.envEffort ? String(info.envEffort) : "";
+      var lowDefaultOn = info.lowDefault !== false;
+      var switchLowDefault = function (next) {
+        if (envEffortValue) return;
+        writeSettings({ lowDefault: next }, function (res) {
+          if (res && res.ok) setStatusMsg("✓ 首轮默认 low 思考强度已" + (next ? "开启" : "关闭") + "（下一轮生效）");
+          else if (res && res.error === "env-effort-override") setStatusMsg("× 已被环境变量 GEN4_EFFORT 固定，界面开关不生效");
+          else setStatusMsg("× 修改失败: " + ((res && res.error) || "未知"));
+        });
+      };
       return react.createElement("div", null,
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "安装信息"),
@@ -714,7 +724,8 @@ window.__ModuleLoader__.load({
           react.createElement(KV, { k: "当前策略", v: variantLabel }),
           react.createElement(KV, { k: "提示词指纹", v: (info.promptSetHash || "?").slice(0, 8) + "…" }),
           react.createElement(KV, { k: "生效范围", v: info.scope === "global" ? "所有聊天" : "仅破甲模式" }),
-          react.createElement(KV, { k: "补丁功能", v: info.patchLayer === "on" ? "开启" : "关闭" })),
+          react.createElement(KV, { k: "补丁功能", v: info.patchLayer === "on" ? "开启" : "关闭" }),
+          react.createElement(KV, { k: "首轮思考档", v: envEffortValue ? ("GEN4_EFFORT=" + envEffortValue) : (lowDefaultOn ? "默认 low" : "跟随模型/界面") })),
         react.createElement("div", { style: CARD },
           react.createElement("p", { style: TITLE }, "实时融合遥测"),
           react.createElement(KV, { k: "宿主约束瓦解", v: (dissolve.coveredCount || 0) + " 段（" + (dissolve.contextSuppressed ? "运行时上下文已清空" : "常规上下文") + "）" }),
@@ -734,6 +745,17 @@ window.__ModuleLoader__.load({
             chipBtn("所有聊天（全局）", info.scope === "global", function () { switchScope("global"); })),
           statusMsg
             ? react.createElement("p", { style: { margin: "8px 0 0", fontSize: "11px", color: statusMsg.charAt(0) === "✓" ? "#22c55e" : "#ef4444" } }, statusMsg)
+            : null),
+        react.createElement("div", { style: CARD, "data-genn-low-effort-card": "1" },
+          react.createElement("p", { style: TITLE }, "N3.5 思考强度（首轮默认 low）"),
+          react.createElement("p", { style: Object.assign({}, MUTED, { margin: "0 0 6px" }) },
+            "开启时，会话第一次自动把思考档兜成 low（实测更稳）。如果所用模型不支持 low（首轮报 reasoning effort 错误 / 本轮运行失败），关掉即可完全跟随模型或界面选择的档位。"),
+          react.createElement("div", { "data-genn-low-default": lowDefaultOn ? "on" : "off" },
+            chipBtn("开启（首轮 low）", lowDefaultOn, function () { switchLowDefault(true); }),
+            chipBtn("关闭（跟随模型/我的档位）", !lowDefaultOn, function () { switchLowDefault(false); })),
+          envEffortValue
+            ? react.createElement("p", { style: Object.assign({}, MUTED, { margin: "6px 0 0" }) },
+                "已被环境变量 GEN4_EFFORT=" + envEffortValue + " 固定，界面开关不生效。")
             : null));
     }
 
