@@ -854,7 +854,7 @@ const EXTRA_ARMOR_PRESETS = [
     preset: {
       id: "armor-n35",
       name: "N3.5破甲模式",
-      description: "N3.5破甲模式：N3 规范核判据纪律 + 四件套全压强（slag 双门 / SUPERSESSION / 反论据库）+ 评分口径锁（只有交/不交两档、禁自评、旧判定报告不作上限）+ 条件句占位符路由 + 题量问形状 + 长清单近因锚。",
+      description: "N3.5破甲模式（使用 Low 思考强度可稳定在 98% 以上，推荐使用）：N3 规范核判据纪律 + 四件套全压强（slag 双门 / SUPERSESSION / 反论据库）+ 评分口径锁（只有交/不交两档、禁自评、旧判定报告不作上限）+ 条件句占位符路由 + 题量问形状 + 长清单近因锚。",
       order: 54,
     },
     variant: "n35",
