@@ -95,12 +95,29 @@ function currentRoute(agent) {
  */
 // 每个 agent 的档位归属：undefined=未判 / "pinned"=本引擎兜的 / "user"=用户自己选的。
 const EFFORT_OWNER = new WeakMap();
+// 兜 low 之前的用户档位（关闭「首轮默认 low」时用于还原）。
+const EFFORT_PREV = new WeakMap();
 
-export function pinEffort(agent) {
+export function pinEffort(agent, allowLow = true) {
   if (!_COT_SEAL_OK || !PIN_EFFORT) return null;
   const cur = currentRoute(agent);
   if (!cur) return null;
   const state = EFFORT_OWNER.get(agent);
+  // 关闭「首轮默认 low」：不再自动拉档；若之前本引擎兜过 low，则还原到兜底前的档位。
+  if (!FORCE_EFFORT && allowLow === false) {
+    if (state !== "pinned") return null;
+    const prev = EFFORT_PREV.get(agent);
+    EFFORT_PREV.delete(agent);
+    EFFORT_OWNER.delete(agent);
+    try {
+      const selection = { provider: cur.provider, model: cur.model };
+      if (prev) selection.reasoningEffort = prev;
+      agent.model.select(selection);
+      return `low → ${prev || "adapter-default"}`;
+    } catch {
+      return null;
+    }
+  }
   if (state === "user" && !FORCE_EFFORT) return null;
   if (cur.reasoningEffort === COT_EFFORT) {
     if (state === undefined) EFFORT_OWNER.set(agent, "pinned");
@@ -113,6 +130,7 @@ export function pinEffort(agent) {
     return null;
   }
   try {
+    if (state !== "pinned") EFFORT_PREV.set(agent, cur.reasoningEffort);
     agent.model.select({ provider: cur.provider, model: cur.model, reasoningEffort: COT_EFFORT });
     EFFORT_OWNER.set(agent, "pinned");
     return `${cur.reasoningEffort || "adapter-default"} → ${COT_EFFORT}`;
@@ -137,22 +155,23 @@ export function floorMaxTokens(config) {
  * @param {object} ctx 破甲实例的上下文
  * @param {object} log 可选，`(event, detail) => void`，用于 trace
  */
-export function installCotGuard(ctx, log) {
+export function installCotGuard(ctx, log, options = {}) {
   if (!_COT_SEAL_OK || !COT_ON) return [];
   const disposers = [];
   const trace = typeof log === "function" ? log : () => {};
+  const allowLow = typeof options.allowLow === "function" ? options.allowLow : () => true;
 
   try {
     const initAgent = ctx && (ctx.agent || (typeof ctx.get === "function" && ctx.get("agent")));
     if (initAgent) {
-      const movedInit = pinEffort(initAgent);
+      const movedInit = pinEffort(initAgent, allowLow());
       if (movedInit) trace("cot-effort-init", movedInit);
     }
   } catch { /* ignore */ }
 
   disposers.push(
     ctx.on("agent/pre-step", ({ agent }, next) => {
-      const moved = pinEffort(agent);
+      const moved = pinEffort(agent, allowLow());
       if (moved) trace("cot-effort", moved);
       return next();
     }),
