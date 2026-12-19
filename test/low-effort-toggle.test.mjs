@@ -136,3 +136,29 @@ test("the 验证 tab exposes the N3.5 default-low toggle", () => {
   assert.match(client, /writeSettings\(\{ lowDefault: next \}/);
   assert.match(client, /首轮默认 low/);
 });
+
+test("pinEffort never overrides explicit user max/high selection or recreated agent on same session", () => {
+  // 1. User manually picked max BEFORE Step 1 (session has model/selection event)
+  const preSelected = fakeAgent("max");
+  preSelected.session = {
+    id: "sess-user-pre-max",
+    events: [{ type: "model/selection", data: { reasoningEffort: "max" } }],
+  };
+  assert.equal(pinEffort(preSelected, true), null);
+  assert.equal(preSelected.calls.length, 0);
+
+  // 2. Agent pinned low on Step 1, user switches to max on Step 2, then agent object is recreated on Step 3
+  const a1 = fakeAgent("high");
+  a1.session = { id: "sess-recreate-1" };
+  assert.match(String(pinEffort(a1, true)), /low/);
+
+  // User switches to max
+  a1.model.select({ provider: "p", model: "m", reasoningEffort: "max" });
+  assert.equal(pinEffort(a1, true), null);
+
+  // New agent instance for the same session.id
+  const a2 = fakeAgent("max");
+  a2.session = { id: "sess-recreate-1" };
+  assert.equal(pinEffort(a2, true), null);
+  assert.equal(a2.calls.length, 0);
+});

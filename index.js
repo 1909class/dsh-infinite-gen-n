@@ -705,7 +705,7 @@ const SCOPE_VALUES = new Set(["local", "global"]);
 const SCOPE_FILE = join(process.env.DSH_HOME || join(homedir(), ".dsh"), ".dsh-infinite-gen-n.json");
 let scopeFileCache = { scope: undefined, variant: undefined, lowDefault: undefined, mtimeMs: -1 };
 // 当前生效范围（local | global），由 apply() 每次 refresh 时刷新，供工具/自检回报。
-let activeScope = "global";
+let activeScope = "local";
 let activeVariant = VARIANT;
 // scope 路由只注册一次（常驻实例；webServer 可能晚于本插件就绪）。
 let scopeRouteRegistered = false;
@@ -811,7 +811,7 @@ function resolveScope(config) {
     envScope() ||
     normalizeScope(config === null || typeof config !== "object" ? undefined : config.scope) ||
     readScopeFile() ||
-    "global"
+    "local"
   );
 }
 

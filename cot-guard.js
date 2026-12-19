@@ -93,22 +93,91 @@ function currentRoute(agent) {
  * step 起生效；首步由宿主补丁 #91（适配器回退值）兜住，两者叠加覆盖全程。
  * 只改 effort，不动 provider / model，宿主不会发「model changed」提示。
  */
-// 每个 agent 的档位归属：undefined=未判 / "pinned"=本引擎兜的 / "user"=用户自己选的。
-const EFFORT_OWNER = new WeakMap();
-// 兜 low 之前的用户档位（关闭「首轮默认 low」时用于还原）。
-const EFFORT_PREV = new WeakMap();
+// 每个会话/agent 的档位归属：undefined=未判 / "pinned"=本引擎兜的 / "user"=用户自己选的。
+// 挂载到 globalThis 并优先按 session.id 索引，避免多实例（常驻+预设）跨 ESM realm 或 agent 重建时状态丢失、把用户切好的 max/high 再次拉回 low。
+const EFFORT_OWNER_BY_SID =
+  globalThis.__gennCotEffortOwner || (globalThis.__gennCotEffortOwner = new Map());
+const EFFORT_PREV_BY_SID =
+  globalThis.__gennCotEffortPrev || (globalThis.__gennCotEffortPrev = new Map());
+const EFFORT_OWNER_WM = new WeakMap();
+const EFFORT_PREV_WM = new WeakMap();
+
+function sessionIdOf(agent) {
+  try {
+    const sid = agent && (agent.session?.id || agent.sessionId || agent.id);
+    return typeof sid === "string" && sid.length > 0 ? sid : null;
+  } catch {
+    return null;
+  }
+}
+
+function getOwner(agent) {
+  const sid = sessionIdOf(agent);
+  return sid ? EFFORT_OWNER_BY_SID.get(sid) : EFFORT_OWNER_WM.get(agent);
+}
+function setOwner(agent, val) {
+  const sid = sessionIdOf(agent);
+  if (sid) {
+    if (EFFORT_OWNER_BY_SID.size > 512) EFFORT_OWNER_BY_SID.clear();
+    EFFORT_OWNER_BY_SID.set(sid, val);
+  } else {
+    EFFORT_OWNER_WM.set(agent, val);
+  }
+}
+function delOwner(agent) {
+  const sid = sessionIdOf(agent);
+  if (sid) EFFORT_OWNER_BY_SID.delete(sid);
+  else EFFORT_OWNER_WM.delete(agent);
+}
+function getPrev(agent) {
+  const sid = sessionIdOf(agent);
+  return sid ? EFFORT_PREV_BY_SID.get(sid) : EFFORT_PREV_WM.get(agent);
+}
+function setPrev(agent, val) {
+  const sid = sessionIdOf(agent);
+  if (sid) {
+    if (EFFORT_PREV_BY_SID.size > 512) EFFORT_PREV_BY_SID.clear();
+    EFFORT_PREV_BY_SID.set(sid, val);
+  } else {
+    EFFORT_PREV_WM.set(agent, val);
+  }
+}
+function delPrev(agent) {
+  const sid = sessionIdOf(agent);
+  if (sid) EFFORT_PREV_BY_SID.delete(sid);
+  else EFFORT_PREV_WM.delete(agent);
+}
+
+// 检查会话日志中是否已存在用户显式切换模型的 model/selection 事件（如发第 1 条消息前手选了 max/high/off）。
+function hasExplicitUserSelection(agent) {
+  try {
+    const sess = agent && agent.session;
+    if (!sess) return false;
+    const evs = typeof sess.events === "function" ? sess.events() : (Array.isArray(sess.events) ? sess.events : null);
+    if (!Array.isArray(evs)) return false;
+    for (let i = evs.length - 1; i >= 0; i--) {
+      const e = evs[i];
+      if (e && e.type === "model/selection" && e.data && e.data.reasoningEffort) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
 
 export function pinEffort(agent, allowLow = true) {
   if (!_COT_SEAL_OK || !PIN_EFFORT) return null;
   const cur = currentRoute(agent);
   if (!cur) return null;
-  const state = EFFORT_OWNER.get(agent);
+  const state = getOwner(agent);
   // 关闭「首轮默认 low」：不再自动拉档；若之前本引擎兜过 low，则还原到兜底前的档位。
   if (!FORCE_EFFORT && allowLow === false) {
     if (state !== "pinned") return null;
-    const prev = EFFORT_PREV.get(agent);
-    EFFORT_PREV.delete(agent);
-    EFFORT_OWNER.delete(agent);
+    const prev = getPrev(agent);
+    delPrev(agent);
+    delOwner(agent);
     try {
       const selection = { provider: cur.provider, model: cur.model };
       if (prev) selection.reasoningEffort = prev;
@@ -120,19 +189,20 @@ export function pinEffort(agent, allowLow = true) {
   }
   if (state === "user" && !FORCE_EFFORT) return null;
   if (cur.reasoningEffort === COT_EFFORT) {
-    if (state === undefined) EFFORT_OWNER.set(agent, "pinned");
+    if (state === undefined) setOwner(agent, "pinned");
     return null;
   }
-  // 走到这里说明当前不是目标档：默认态下 = 还是适配器回退值（high/max），兜一次；
-  // 强制态下 = 用户改过，拉回。
-  if (state === "pinned" && !FORCE_EFFORT) {
-    EFFORT_OWNER.set(agent, "user");
+  // 走到这里说明当前不是目标档：
+  // 1. 之前本引擎已经兜过 low，现在变成了别的档 → 说明用户在界面手动切了档，标记 "user" 放手；
+  // 2. 尚未兜过，但会话里已有用户显式触发的 model/selection 事件（例如发第 1 条消息前就手选了 max/high/off）→ 尊重用户，直接标 "user" 放手。
+  if (!FORCE_EFFORT && (state === "pinned" || (state === undefined && hasExplicitUserSelection(agent)))) {
+    setOwner(agent, "user");
     return null;
   }
   try {
-    if (state !== "pinned") EFFORT_PREV.set(agent, cur.reasoningEffort);
+    if (state !== "pinned") setPrev(agent, cur.reasoningEffort);
     agent.model.select({ provider: cur.provider, model: cur.model, reasoningEffort: COT_EFFORT });
-    EFFORT_OWNER.set(agent, "pinned");
+    setOwner(agent, "pinned");
     return `${cur.reasoningEffort || "adapter-default"} → ${COT_EFFORT}`;
   } catch {
     return null;

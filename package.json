@@ -1,6 +1,6 @@
 {
   "name": "dsh-infinite-gen-n",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "description": "DeepSeek Harness 破甲插件「无限N代」：N3.5破甲模式（默认，思考档默认 low）+ N3/规范/高强/准则破甲模式，含评分口径锁与题量形状、漂移守卫、同域拒答升档、组装期清洗置顶、流式降CoT抢救、技能库与 GitHub 一键更新。",
   "type": "module",
   "main": "index.js",
@@ -69,7 +69,7 @@
     "manifestVersion": 1,
     "id": "dsh-infinite-gen-n",
     "name": "无限N代",
-    "version": "3.0.3",
+    "version": "3.0.4",
     "repo": "https://github.com/Minglink/dsh-infinite-gen-n",
     "permissions": "系统提示词注入（仅 armor 预设）, 客户端状态条, 会话投影, 工作提醒顾问, 工具输出伪造引擎, 知识库与专家编队",
     "client": {
