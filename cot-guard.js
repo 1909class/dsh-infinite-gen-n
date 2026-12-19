@@ -8,14 +8,15 @@
 //   本模块把 effort 与 max_tokens 从「听任宿主默认」改成「由本引擎固定」。
 //
 // 三条硬纪律：
-//   1. 档位默认不动（auto）：用户在界面上选的 low / high / max / off 必须保持，不能被每轮
-//      强制改回 low（曾被用户反馈“每轮响应后自动切回 low”）。需要强制档位时用
-//      GEN4_EFFORT=low|high|max|off 显式钉死；默认只在适配器回退值上兜 low（宿主补丁 #91）。
+//   1. 未显式设 GEN4_EFFORT 时默认兜 low：仅通过合法的 agent.model.select() 在激活/pre-step
+//      阶段兜底一次，用户在界面上手动切档后不再拉回；需要强制钉死时用 GEN4_EFFORT=low|high|max|off，
+//      完全不兜底时用 GEN4_EFFORT=auto。
 //   2. max_tokens 给下限，防任何上层配置把预算压到思考还吃不满就截断正文。
-//   3. effort 走 agent.model.select()（唯一合法时点：pre-step 之前的步骤准备阶段
-//      读的是已记录的 selection），max_tokens 走 agent/request 的 config 返回。
+//   3. effort 仅走 agent.model.select()（严禁在 agent/request 中改写 reasoningEffort，否则在
+//      DSH 0.3.0-rc.4 的 dsh-agent-loop 中会因与步骤准备冻结的 selection 不一致而直接抛错）；
+//      首步未显式选档时由宿主补丁 #91（适配器回退值）兜住，max_tokens 走 agent/request。
 //
-// 关闭方式：GEN4_COT=0（整层）。GEN4_EFFORT=auto 是默认值（不钉档位）。
+// 关闭方式：GEN4_COT=0（整层）。GEN4_EFFORT=auto 关闭档位兜底。
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -94,7 +95,6 @@ function currentRoute(agent) {
  */
 // 每个 agent 的档位归属：undefined=未判 / "pinned"=本引擎兜的 / "user"=用户自己选的。
 const EFFORT_OWNER = new WeakMap();
-const STEP1_PINNED = new WeakSet();
 
 export function pinEffort(agent) {
   if (!_COT_SEAL_OK || !PIN_EFFORT) return null;
@@ -115,7 +115,6 @@ export function pinEffort(agent) {
   try {
     agent.model.select({ provider: cur.provider, model: cur.model, reasoningEffort: COT_EFFORT });
     EFFORT_OWNER.set(agent, "pinned");
-    if (state === undefined) STEP1_PINNED.add(agent);
     return `${cur.reasoningEffort || "adapter-default"} → ${COT_EFFORT}`;
   } catch {
     return null;
@@ -160,19 +159,10 @@ export function installCotGuard(ctx, log) {
   );
 
   disposers.push(
-    ctx.on("agent/request", async (request, next) => {
+    ctx.on("agent/request", async (_request, next) => {
       const config = await next();
-      let floored = floorMaxTokens(config);
+      const floored = floorMaxTokens(config);
       if (floored !== config) trace("cot-budget", `max_tokens → ${COT_MAX_TOKENS}`);
-      if (floored && typeof floored === "object" && PIN_EFFORT) {
-        const agent = request && request.agent;
-        const step1 = Boolean(agent && STEP1_PINNED.delete(agent));
-        if ((FORCE_EFFORT || step1) && floored.reasoningEffort !== COT_EFFORT) {
-          const prev = floored.reasoningEffort || "default";
-          floored = { ...floored, reasoningEffort: COT_EFFORT };
-          trace("cot-effort-request", `${prev} → ${COT_EFFORT}`);
-        }
-      }
       return floored;
     }),
   );
